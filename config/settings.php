@@ -1,0 +1,228 @@
+<?php
+
+/*
+| Site settings, grouped into admin tabs. Field types match config/admin.php.
+*/
+
+return [
+
+    'general' => [
+        'title' => 'General', 'icon' => 'settings',
+        'fields' => [
+            'site_name' => ['type' => 'text', 'label' => 'Store name'],
+            'site_tagline' => ['type' => 'text', 'label' => 'Tagline'],
+            'logo' => ['type' => 'image', 'label' => 'Logo', 'help' => 'Main logo. Also used as the browser favicon.'],
+            'logo_alt' => ['type' => 'image', 'label' => 'Second logo (Bangla)', 'help' => 'Optional. Shown in turn with the main logo everywhere: header, footer, loader, admin panel.'],
+            'favicon' => ['type' => 'image', 'label' => 'Favicon', 'help' => 'Optional square icon. Falls back to the logo.'],
+            'hotline' => ['type' => 'text', 'label' => 'Order hotline', 'help' => 'Shown in the header, for example 09678-123456.'],
+            'hotline_hours' => ['type' => 'text', 'label' => 'Hotline hours', 'help' => 'For example 9 AM to 11 PM, every day.'],
+            'page_hero_image' => ['type' => 'image', 'label' => 'Default page header image', 'help' => 'Photo behind page titles (contact, FAQ and so on).'],
+            'auth_image' => ['type' => 'image', 'label' => 'Sign in page image', 'help' => 'Large image beside the sign in and sign up card.'],
+        ],
+    ],
+
+    'store' => [
+        'title' => 'Store and checkout', 'icon' => 'bag',
+        'fields' => [
+            'currency_symbol' => ['type' => 'text', 'label' => 'Currency symbol', 'default' => 'Tk', 'help' => 'For example Tk or BDT.'],
+            'shipping_inside_dhaka' => ['type' => 'number', 'label' => 'Delivery charge inside Dhaka', 'default' => 70],
+            'shipping_outside_dhaka' => ['type' => 'number', 'label' => 'Delivery charge outside Dhaka', 'default' => 130],
+            'free_shipping_min' => ['type' => 'number', 'label' => 'Free delivery from order value', 'default' => 0, 'help' => '0 turns free delivery off.'],
+            'delivery_time' => ['type' => 'text', 'label' => 'Delivery time text', 'help' => 'For example: Inside Dhaka 24 to 72 hours, outside Dhaka 2 to 4 days.'],
+            'low_stock_threshold' => ['type' => 'number', 'label' => 'Low stock warning at', 'default' => 5],
+            'order_email' => ['type' => 'email', 'label' => 'New order notification email', 'help' => 'Every new order and message is emailed here.'],
+            'checkout_note' => ['type' => 'textarea', 'label' => 'Note under the order button', 'rows' => 2],
+        ],
+    ],
+
+    'payments' => [
+        'title' => 'Payments', 'icon' => 'cash',
+        'sections' => [
+            'bkash' => ['label' => 'bKash (send money)', 'fields' => [
+                'bkash_enabled' => ['type' => 'toggle', 'label' => 'Accept bKash payments', 'default' => false],
+                'bkash_number' => ['type' => 'text', 'label' => 'bKash number', 'help' => 'Customers send money here, then enter the transaction ID at checkout.'],
+                'bkash_type' => ['type' => 'select', 'label' => 'Account type', 'options' => ['Personal' => 'Personal (Send Money)', 'Merchant' => 'Merchant (Payment)', 'Agent' => 'Agent (Cash Out)'], 'default' => 'Personal'],
+                'bkash_instructions' => ['type' => 'textarea', 'label' => 'Instructions', 'rows' => 3],
+            ]],
+            'nagad' => ['label' => 'Nagad (send money)', 'fields' => [
+                'nagad_enabled' => ['type' => 'toggle', 'label' => 'Accept Nagad payments', 'default' => false],
+                'nagad_number' => ['type' => 'text', 'label' => 'Nagad number'],
+                'nagad_type' => ['type' => 'select', 'label' => 'Account type', 'options' => ['Personal' => 'Personal (Send Money)', 'Merchant' => 'Merchant (Payment)', 'Agent' => 'Agent (Cash Out)'], 'default' => 'Personal'],
+                'nagad_instructions' => ['type' => 'textarea', 'label' => 'Instructions', 'rows' => 3],
+            ]],
+            'bank' => ['label' => 'Bank account', 'fields' => [
+                'bank_show' => ['type' => 'toggle', 'label' => 'Show bank details on the wholesale page', 'default' => false],
+                'bank_name' => ['type' => 'text', 'label' => 'Bank name'],
+                'bank_account_name' => ['type' => 'text', 'label' => 'Account name'],
+                'bank_account_number' => ['type' => 'text', 'label' => 'Account number'],
+                'bank_branch' => ['type' => 'text', 'label' => 'Branch'],
+                'bank_routing' => ['type' => 'text', 'label' => 'Routing number'],
+            ]],
+            'logos' => ['label' => 'Footer payment logos', 'fields' => [
+                'pay_show_rocket' => ['type' => 'toggle', 'label' => 'Show Rocket logo', 'default' => false, 'help' => 'Only switch on logos for methods you actually accept.'],
+                'pay_show_cards' => ['type' => 'toggle', 'label' => 'Show Visa and Mastercard logos', 'default' => false],
+            ]],
+        ],
+    ],
+
+    'courier' => [
+        'title' => 'Courier', 'icon' => 'truck',
+        'sections' => [
+            'steadfast' => ['label' => 'Steadfast Courier', 'fields' => [
+                'steadfast_api_key' => ['type' => 'text', 'label' => 'API key', 'help' => 'From the Steadfast merchant panel: Settings > API.'],
+                'steadfast_secret_key' => ['type' => 'secret', 'label' => 'Secret key'],
+            ]],
+            'pathao' => ['label' => 'Pathao Courier', 'fields' => [
+                'pathao_client_id' => ['type' => 'text', 'label' => 'Client ID', 'help' => 'From the Pathao merchant panel: Developers API.'],
+                'pathao_client_secret' => ['type' => 'secret', 'label' => 'Client secret'],
+                'pathao_username' => ['type' => 'email', 'label' => 'Merchant login email'],
+                'pathao_password' => ['type' => 'secret', 'label' => 'Merchant login password'],
+                'pathao_store_id' => ['type' => 'text', 'label' => 'Store ID', 'help' => 'The pickup store ID from your Pathao merchant panel.'],
+                'pathao_sandbox' => ['type' => 'toggle', 'label' => 'Use the Pathao test (sandbox) server', 'default' => false],
+                'pathao_default_city' => ['type' => 'number', 'label' => 'Default city ID (bulk booking)', 'help' => 'Used when you send many orders to Pathao at once from the order list. Dhaka is usually 1.'],
+                'pathao_default_zone' => ['type' => 'number', 'label' => 'Default zone ID (bulk booking)'],
+                'pathao_item_weight' => ['type' => 'number', 'label' => 'Default parcel weight (kg)', 'default' => 0.5],
+            ]],
+            'carrybee' => ['label' => 'Carrybee', 'fields' => [
+                'carrybee_api_key' => ['type' => 'secret', 'label' => 'API key'],
+                'carrybee_secret_key' => ['type' => 'secret', 'label' => 'Secret key', 'help' => 'Only if your Carrybee account has one.'],
+                'carrybee_base_url' => ['type' => 'text', 'label' => 'API base URL', 'help' => 'Leave empty for https://api.carrybee.co'],
+                'carrybee_city' => ['type' => 'text', 'label' => 'Default city', 'default' => 'Dhaka'],
+                'carrybee_item_weight' => ['type' => 'number', 'label' => 'Default parcel weight (kg)', 'default' => 0.5],
+            ]],
+        ],
+    ],
+
+    'sms' => [
+        'title' => 'SMS gateway', 'icon' => 'mail',
+        'fields' => [
+            'sms_provider' => ['type' => 'select', 'label' => 'Gateway', 'options' => App\Support\Sms::PROVIDERS, 'default' => 'bulksmsbd'],
+            'sms_api_key' => ['type' => 'secret', 'label' => 'API key', 'help' => 'BulkSMSBD: from your bulksmsbd.net panel.'],
+            'sms_sender_id' => ['type' => 'text', 'label' => 'Sender ID', 'help' => 'The approved sender name or number, for example CareMi.'],
+            'sms_custom_url' => ['type' => 'secret', 'label' => 'Custom gateway URL', 'help' => 'Only for "Other gateway". A GET URL with {number} and {message}, for example https://api.example.com/send?key=XXXX&to={number}&text={message}'],
+        ],
+    ],
+
+    'orders' => [
+        'title' => 'Order protection', 'icon' => 'shield',
+        'sections' => [
+            'duplicate' => ['label' => 'Duplicate orders', 'fields' => [
+                'duplicate_block_enabled' => ['type' => 'toggle', 'label' => 'Block repeat orders from the same phone', 'default' => false],
+                'duplicate_window_minutes' => ['type' => 'number', 'label' => 'Time window (minutes)', 'default' => 60],
+                'duplicate_block_message' => ['type' => 'textarea', 'label' => 'Message shown to the customer', 'rows' => 3, 'help' => 'Use {hotline} to insert your hotline number.'],
+            ]],
+            'fraud' => ['label' => 'Fraud check API', 'fields' => [
+                'bdcourier_api_key' => ['type' => 'secret', 'label' => 'BD Courier API key', 'help' => 'From bdcourier.com. Powers the Fraud Check button on the order list.'],
+            ]],
+        ],
+    ],
+
+    'promotions' => [
+        'title' => 'Promotions', 'icon' => 'zap',
+        'sections' => [
+            'announce' => ['label' => 'Top bar', 'fields' => [
+                'topbar_items' => ['type' => 'textarea', 'label' => 'Items', 'rows' => 5, 'help' => 'One per line, up to 5. Icons in order: delivery, authentic, payment, returns, support (the 5th links to the contact page). Leave empty to hide the bar.'],
+            ]],
+            'bulk' => ['label' => 'Buy more, save more', 'fields' => [
+                'bulk_discount_enabled' => ['type' => 'toggle', 'label' => 'Enable quantity discount', 'default' => false],
+                'bulk_discount_tiers' => ['type' => 'textarea', 'label' => 'Tiers', 'rows' => 3, 'help' => 'One per line as items:percent. Example: 5:3 then 10:5 means 3% off for 5 items, 5% off for 10 or more.'],
+            ]],
+            'product' => ['label' => 'Product page', 'fields' => [
+                'reviews_auto_approve' => ['type' => 'toggle', 'label' => 'Publish customer reviews without approval', 'default' => false],
+                'pdp_side_source' => ['type' => 'select', 'label' => 'Products beside the buy box', 'options' => ['brand' => 'Same brand first, then same category', 'category' => 'Same category first, then same brand', 'off' => 'Hide'], 'default' => 'brand'],
+                'pdp_side_count' => ['type' => 'select', 'label' => 'How many', 'options' => ['2' => '2 products', '3' => '3 products'], 'default' => '3'],
+                'pdp_side_title' => ['type' => 'text', 'label' => 'Heading', 'help' => 'Optional. Empty shows "More from {brand}" or "More in {category}".'],
+            ]],
+            'trust' => ['label' => 'Product page promises', 'fields' => [
+                'pdp_trust_show' => ['type' => 'toggle', 'label' => 'Show the promise icons under the buy box', 'default' => true],
+                'pdp_trust_1_icon' => ['type' => 'icon', 'label' => 'Point 1 icon', 'col' => 4],
+                'pdp_trust_1_title' => ['type' => 'text', 'label' => 'Point 1 text', 'col' => 8],
+                'pdp_trust_2_icon' => ['type' => 'icon', 'label' => 'Point 2 icon', 'col' => 4],
+                'pdp_trust_2_title' => ['type' => 'text', 'label' => 'Point 2 text', 'col' => 8],
+                'pdp_trust_3_icon' => ['type' => 'icon', 'label' => 'Point 3 icon', 'col' => 4],
+                'pdp_trust_3_title' => ['type' => 'text', 'label' => 'Point 3 text', 'col' => 8],
+                'pdp_trust_4_icon' => ['type' => 'icon', 'label' => 'Point 4 icon', 'col' => 4],
+                'pdp_trust_4_title' => ['type' => 'text', 'label' => 'Point 4 text', 'col' => 8, 'help' => '{hotline} becomes your hotline number. Leave a point empty to hide it.'],
+            ]],
+        ],
+    ],
+
+    'home' => [
+        'title' => 'Home page', 'icon' => 'home',
+        'sections' => [
+            'features' => ['label' => 'Promise strip', 'fields' => [
+                'home_features_show' => ['type' => 'toggle', 'label' => 'Show section', 'default' => true],
+                'feature_1_title' => ['type' => 'text', 'label' => 'Item 1 title'],
+                'feature_1_text' => ['type' => 'text', 'label' => 'Item 1 text'],
+                'feature_2_title' => ['type' => 'text', 'label' => 'Item 2 title'],
+                'feature_2_text' => ['type' => 'text', 'label' => 'Item 2 text'],
+                'feature_3_title' => ['type' => 'text', 'label' => 'Item 3 title'],
+                'feature_3_text' => ['type' => 'text', 'label' => 'Item 3 text'],
+                'feature_4_title' => ['type' => 'text', 'label' => 'Item 4 title'],
+                'feature_4_text' => ['type' => 'text', 'label' => 'Item 4 text'],
+            ]],
+            'sections' => ['label' => 'Sections', 'fields' => [
+                'home_concerns_show' => ['type' => 'toggle', 'label' => 'Shop by concern', 'default' => true],
+                'home_brands_show' => ['type' => 'toggle', 'label' => 'Search by brand', 'default' => true],
+                'home_promo_show' => ['type' => 'toggle', 'label' => 'Sale banner', 'default' => true],
+            ]],
+            'copy' => ['label' => 'Headings and text', 'fields' => [
+                'home_categories_title' => ['type' => 'text', 'label' => 'Categories heading'],
+                'home_concerns_title' => ['type' => 'text', 'label' => 'Concerns heading'],
+                'home_concerns_text' => ['type' => 'text', 'label' => 'Concerns text'],
+                'home_best_title' => ['type' => 'text', 'label' => 'Bestsellers heading'],
+                'home_brands_title' => ['type' => 'text', 'label' => 'Brands heading'],
+                'home_brands_text' => ['type' => 'text', 'label' => 'Brands text'],
+                'home_new_title' => ['type' => 'text', 'label' => 'New arrivals heading'],
+            ]],
+            'promo' => ['label' => 'Sale banner', 'fields' => [
+                'home_promo_title' => ['type' => 'text', 'label' => 'Title', 'help' => 'For example: Autumn Sale. Leave empty to hide the banner.'],
+                'home_promo_kicker' => ['type' => 'text', 'label' => 'Small text above the offer', 'help' => 'For example: Up to'],
+                'home_promo_value' => ['type' => 'text', 'label' => 'Offer', 'help' => 'For example: 30% OFF'],
+                'home_promo_text' => ['type' => 'text', 'label' => 'Text'],
+                'home_promo_button' => ['type' => 'text', 'label' => 'Button text'],
+                'home_promo_url' => ['type' => 'text', 'label' => 'Button link', 'help' => 'For example /offers'],
+                'home_promo_image' => ['type' => 'image', 'label' => 'Product image (right side)'],
+            ]],
+            'newsletter' => ['label' => 'Newsletter and footer', 'fields' => [
+                'home_newsletter_show' => ['type' => 'toggle', 'label' => 'Show newsletter band', 'default' => true],
+                'footer_about' => ['type' => 'textarea', 'label' => 'Footer about text', 'rows' => 2],
+                'newsletter_title' => ['type' => 'text', 'label' => 'Heading'],
+                'newsletter_text' => ['type' => 'text', 'label' => 'Text'],
+            ]],
+        ],
+    ],
+
+    'contact' => [
+        'title' => 'Contact', 'icon' => 'phone',
+        'fields' => [
+            'phone' => ['type' => 'text', 'label' => 'Phone'],
+            'email' => ['type' => 'email', 'label' => 'Email'],
+            'whatsapp' => ['type' => 'text', 'label' => 'WhatsApp number', 'help' => 'Digits with country code, for example 8801712345678. Shows a floating WhatsApp button.'],
+            'address' => ['type' => 'textarea', 'label' => 'Address', 'rows' => 2],
+            'business_hours' => ['type' => 'text', 'label' => 'Business hours'],
+            'map_embed' => ['type' => 'textarea', 'label' => 'Google Maps embed URL', 'rows' => 2, 'help' => 'Only the src link from the Google Maps embed code.'],
+        ],
+    ],
+
+    'social' => [
+        'title' => 'Social media', 'icon' => 'globe',
+        'fields' => [
+            'facebook' => ['type' => 'url', 'label' => 'Facebook'],
+            'instagram' => ['type' => 'url', 'label' => 'Instagram'],
+            'youtube' => ['type' => 'url', 'label' => 'YouTube'],
+            'tiktok' => ['type' => 'url', 'label' => 'TikTok'],
+        ],
+    ],
+
+    'seo' => [
+        'title' => 'SEO and tracking', 'icon' => 'chart',
+        'fields' => [
+            'meta_title' => ['type' => 'text', 'label' => 'Default page title'],
+            'meta_description' => ['type' => 'textarea', 'label' => 'Default description', 'rows' => 3],
+            'og_image' => ['type' => 'image', 'label' => 'Social share image', 'help' => '1200 x 630 px.'],
+            'ga_id' => ['type' => 'text', 'label' => 'Google Analytics ID', 'help' => 'For example G-XXXXXXX.'],
+            'fb_pixel_id' => ['type' => 'text', 'label' => 'Facebook Pixel ID'],
+        ],
+    ],
+];
