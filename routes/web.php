@@ -3,12 +3,15 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DiscoverController;
 use App\Http\Controllers\EngageController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ShopController;
+use App\Http\Controllers\Vendor as VendorPanel;
+use App\Http\Controllers\WholesaleController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -93,6 +96,26 @@ Route::prefix(config('app.admin_path'))->name('admin.')->group(function () {
 
         Route::get('settings/{group?}', [Admin\SettingController::class, 'edit'])->name('settings');
         Route::put('settings/{group}', [Admin\SettingController::class, 'update'])->name('settings.update');
+        Route::get('ai-chats', [Admin\AiChatController::class, 'index'])->name('ai-chats.index');
+        Route::get('ai-chats/{conversation}', [Admin\AiChatController::class, 'show'])->name('ai-chats.show');
+        Route::get('security-log', [Admin\SecurityLogController::class, 'index'])->name('security-log.index');
+
+        Route::get('wholesale', [Admin\WholesaleAccountController::class, 'index'])->name('wholesale.index');
+        Route::get('wholesale/{customer}', [Admin\WholesaleAccountController::class, 'show'])->name('wholesale.show');
+        Route::post('wholesale/{customer}/approve', [Admin\WholesaleAccountController::class, 'approve'])->name('wholesale.approve');
+        Route::post('wholesale/{customer}/reject', [Admin\WholesaleAccountController::class, 'reject'])->name('wholesale.reject');
+        Route::get('wholesale/{customer}/licence', [Admin\WholesaleAccountController::class, 'license'])->name('wholesale.license');
+
+        Route::get('vendors', [Admin\VendorController::class, 'index'])->name('vendors.index');
+        Route::get('vendors/{vendor}', [Admin\VendorController::class, 'show'])->name('vendors.show');
+        Route::post('vendors/{vendor}/status', [Admin\VendorController::class, 'status'])->name('vendors.status');
+        Route::post('vendors/{vendor}/commission', [Admin\VendorController::class, 'commission'])->name('vendors.commission');
+        Route::post('vendors/{vendor}/adjust', [Admin\VendorController::class, 'adjust'])->name('vendors.adjust');
+        Route::post('vendors/{vendor}/products/{product}/approve', [Admin\VendorController::class, 'approveProduct'])->name('vendors.products.approve');
+        Route::get('vendors/{vendor}/licence', [Admin\VendorController::class, 'license'])->name('vendors.license');
+        Route::get('vendor-payouts', [Admin\VendorPayoutController::class, 'index'])->name('vendor-payouts.index');
+        Route::post('vendor-payouts/{payout}/pay', [Admin\VendorPayoutController::class, 'pay'])->name('vendor-payouts.pay');
+        Route::post('vendor-payouts/{payout}/reject', [Admin\VendorPayoutController::class, 'reject'])->name('vendor-payouts.reject');
         Route::get('ip-block', [Admin\BlockController::class, 'index'])->name('blocks.index');
         Route::post('ip-block', [Admin\BlockController::class, 'store'])->name('blocks.store');
         Route::delete('ip-block/{block}', [Admin\BlockController::class, 'destroy'])->name('blocks.destroy');
@@ -103,6 +126,7 @@ Route::prefix(config('app.admin_path'))->name('admin.')->group(function () {
 
         Route::get('profile', [Admin\UserController::class, 'profile'])->name('profile');
         Route::put('profile', [Admin\UserController::class, 'updateProfile'])->name('profile.update');
+        Route::put('profile/theme', [Admin\UserController::class, 'updateTheme'])->middleware('throttle:30,1')->name('profile.theme');
 
         // Staff users, roles and permissions
         Route::resource('users', Admin\UserController::class)->except('show');
@@ -158,6 +182,11 @@ Route::get('stores', [EngageController::class, 'stores'])->name('stores');
 Route::get('return-request', [EngageController::class, 'returnForm'])->name('returns');
 Route::post('return-request', [EngageController::class, 'submitReturn'])->name('returns.submit')->middleware('throttle:5,1');
 
+// AI sales chat. Placing the order is a separate, rate-limited step the shopper triggers with a button.
+Route::get('chat/history', [ChatController::class, 'history'])->name('chat.history')->middleware('throttle:60,1');
+Route::post('chat/message', [ChatController::class, 'message'])->name('chat.message')->middleware('throttle:chat');
+Route::post('chat/confirm', [ChatController::class, 'confirm'])->name('chat.confirm')->middleware('throttle:chat-confirm');
+
 Route::get('cart', [CartController::class, 'index'])->name('cart');
 Route::get('cart/drawer', [CartController::class, 'drawer'])->name('cart.drawer');
 Route::post('cart/add', [CartController::class, 'add'])->name('cart.add')->middleware('throttle:60,1');
@@ -195,6 +224,46 @@ Route::prefix('account')->name('account.')->group(function () {
     });
 });
 Route::get('account', [AccountController::class, 'dashboard'])->name('account')->middleware('auth:customer');
+
+// Seller panel: its own guard, so a vendor session never reaches the admin panel or another shop.
+Route::prefix('vendor')->name('vendor.')->group(function () {
+    Route::middleware('guest:vendor')->group(function () {
+        Route::get('register', [VendorPanel\AuthController::class, 'showRegister'])->name('register');
+        Route::post('register', [VendorPanel\AuthController::class, 'register'])->name('register.submit')->middleware('throttle:5,1');
+        Route::get('login', [VendorPanel\AuthController::class, 'showLogin'])->name('login');
+        Route::post('login', [VendorPanel\AuthController::class, 'login'])->name('login.submit')->middleware('throttle:10,1');
+    });
+    Route::middleware('auth:vendor')->group(function () {
+        Route::post('logout', [VendorPanel\AuthController::class, 'logout'])->name('logout');
+        Route::get('status', [VendorPanel\AuthController::class, 'status'])->name('status');
+        Route::middleware('vendor.approved')->group(function () {
+            Route::get('/', VendorPanel\DashboardController::class)->name('dashboard');
+            Route::get('products', [VendorPanel\ProductController::class, 'index'])->name('products.index');
+            Route::get('products/create', [VendorPanel\ProductController::class, 'create'])->name('products.create');
+            Route::post('products', [VendorPanel\ProductController::class, 'store'])->name('products.store')->middleware('throttle:30,1');
+            Route::get('products/{product}/edit', [VendorPanel\ProductController::class, 'edit'])->name('products.edit');
+            Route::put('products/{product}', [VendorPanel\ProductController::class, 'update'])->name('products.update')->middleware('throttle:60,1');
+            Route::get('orders', [VendorPanel\OrderController::class, 'index'])->name('orders.index');
+            Route::patch('orders/{vendorOrder}', [VendorPanel\OrderController::class, 'update'])->name('orders.update');
+            Route::get('earnings', [VendorPanel\EarningController::class, 'index'])->name('earnings');
+            Route::post('earnings/payout', [VendorPanel\EarningController::class, 'requestPayout'])->name('payout')->middleware('throttle:5,1');
+            Route::get('profile', [VendorPanel\ProfileController::class, 'edit'])->name('profile');
+            Route::put('profile', [VendorPanel\ProfileController::class, 'update'])->name('profile.update');
+            Route::put('profile/password', [VendorPanel\ProfileController::class, 'password'])->name('profile.password')->middleware('throttle:6,1');
+        });
+    });
+});
+
+// Wholesale: apply on /wholesale, approved accounts buy from their own dashboard.
+Route::get('wholesale', [WholesaleController::class, 'show'])->name('wholesale');
+Route::post('wholesale', [WholesaleController::class, 'apply'])->name('wholesale.apply')->middleware('throttle:5,1');
+Route::middleware('auth:customer')->prefix('wholesale')->name('wholesale.')->group(function () {
+    Route::get('dashboard', [WholesaleController::class, 'dashboard'])->name('dashboard');
+    Route::post('cart', [WholesaleController::class, 'add'])->name('cart.add')->middleware('throttle:60,1');
+    Route::patch('cart/{product}', [WholesaleController::class, 'update'])->whereNumber('product')->name('cart.update')->middleware('throttle:60,1');
+    Route::get('checkout', [WholesaleController::class, 'checkout'])->name('checkout');
+    Route::post('checkout', [WholesaleController::class, 'place'])->name('place')->middleware('throttle:10,1');
+});
 
 Route::get('contact', [PageController::class, 'contact'])->name('contact');
 Route::post('contact', [PageController::class, 'submitContact'])->name('contact.submit')->middleware('throttle:6,1');

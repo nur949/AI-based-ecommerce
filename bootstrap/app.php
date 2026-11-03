@@ -14,15 +14,18 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Admin pages and the shopper account area each send people to their own sign in page.
         $isAdmin = fn (Request $r) => $r->is(config('app.admin_path'), config('app.admin_path').'/*');
-        $middleware->redirectGuestsTo(fn (Request $r) => $isAdmin($r) ? route('admin.login') : route('account.login'));
-        $middleware->redirectUsersTo(fn (Request $r) => $isAdmin($r) ? route('admin.dashboard') : route('account'));
+        $isVendor = fn (Request $r) => $r->is('vendor', 'vendor/*');
+        $middleware->redirectGuestsTo(fn (Request $r) => $isAdmin($r) ? route('admin.login') : ($isVendor($r) ? route('vendor.login') : route('account.login')));
+        $middleware->redirectUsersTo(fn (Request $r) => $isAdmin($r) ? route('admin.dashboard') : ($isVendor($r) ? route('vendor.dashboard') : route('account')));
         $middleware->alias([
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'block.guard' => \App\Http\Middleware\BlockGuardMiddleware::class,
             'admin.audit' => \App\Http\Middleware\AdminAudit::class,
+            'vendor.approved' => \App\Http\Middleware\VendorApproved::class,
         ]);
         // Per-browser device ID cookie, used for device-level blocking and order records.
-        $middleware->web(append: [\App\Http\Middleware\DeviceIdMiddleware::class]);
+        // Firewall runs after the device ID so blocks cover both the IP and the browser.
+        $middleware->web(append: [\App\Http\Middleware\DeviceIdMiddleware::class, \App\Http\Middleware\Firewall::class]);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

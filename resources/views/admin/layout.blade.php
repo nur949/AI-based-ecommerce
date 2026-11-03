@@ -15,6 +15,21 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0/dist/css/tabler.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
 <link rel="stylesheet" href="{{ asset('assets/admin/admin.css') }}?v={{ filemtime(public_path('assets/admin/admin.css')) }}">
+{{-- Built only from validated #RRGGBB settings, so it is safe to print raw. --}}
+<style nonce="{{ $cspNonce ?? '' }}">{!! \App\Http\Controllers\Admin\AppearanceController::adminCss() !!}</style>
+@php $savedTheme = in_array(auth()->user()?->admin_theme, \App\Models\User::ADMIN_THEMES, true) ? auth()->user()->admin_theme : ''; @endphp
+{{-- Runs before the page paints so dark mode never flashes white. --}}
+<script nonce="{{ $cspNonce ?? '' }}">
+(function () {
+  var saved = @js($savedTheme), pref = saved || 'system';
+  try { pref = saved || localStorage.getItem('caremi-admin-theme') || 'system'; if (saved) { localStorage.setItem('caremi-admin-theme', saved); } } catch (e) {}
+  var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme-pref', pref);
+  document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+  window.Apex = { chart: { background: 'transparent', foreColor: dark ? '#B9AEB3' : '#5B4E54' }, theme: { mode: dark ? 'dark' : 'light' },
+    grid: { borderColor: dark ? 'rgba(255,255,255,.08)' : '#F0E6E9' }, tooltip: { theme: dark ? 'dark' : 'light' } };
+})();
+</script>
 @stack('head')
 </head>
 <body class="layout-fluid">
@@ -288,6 +303,40 @@
             </div>
           </li>
 
+          @if($adminUser->canSection('customers'))
+          <li class="nav-item {{ request()->routeIs('admin.wholesale.*') ? 'active' : '' }}">
+            <a class="nav-link" href="{{ route('admin.wholesale.index') }}">
+              <span class="nav-link-icon">{!! icon('building') !!}</span>
+              <span class="nav-link-title">Wholesale Accounts</span>
+            </a>
+          </li>
+          @endif
+          @if($adminUser->canSection('settings'))
+          <li class="nav-item {{ request()->routeIs('admin.vendors.*', 'admin.vendor-payouts.*') ? 'active' : '' }}">
+            <a class="nav-link" href="{{ route('admin.vendors.index') }}">
+              <span class="nav-link-icon">{!! icon('store') !!}</span>
+              <span class="nav-link-title">Vendors</span>
+            </a>
+          </li>
+          @endif
+          <li class="nav-item {{ request()->routeIs('admin.ai-chats.*') ? 'active' : '' }}">
+            <a class="nav-link" href="{{ route('admin.ai-chats.index') }}">
+              <span class="nav-link-icon">{!! icon('sparkle') !!}</span>
+              <span class="nav-link-title">AI Sales Chat</span>
+            </a>
+          </li>
+          <li class="nav-item {{ $resActive('chat-answers') ? 'active' : '' }}">
+            <a class="nav-link" href="{{ route('admin.resource.index', 'chat-answers') }}">
+              <span class="nav-link-icon">{!! icon('headset') !!}</span>
+              <span class="nav-link-title">Chat Quick Answers</span>
+            </a>
+          </li>
+          <li class="nav-item {{ request()->routeIs('admin.security-log.*') ? 'active' : '' }}">
+            <a class="nav-link" href="{{ route('admin.security-log.index') }}">
+              <span class="nav-link-icon">{!! icon('shield-lock') !!}</span>
+              <span class="nav-link-title">Security Log</span>
+            </a>
+          </li>
           <li class="nav-item {{ request()->routeIs('admin.blocks.*') ? 'active' : '' }}">
             <a class="nav-link" href="{{ route('admin.blocks.index') }}">
               <span class="nav-link-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0 -18z"/><path d="M5.7 5.7l12.6 12.6"/></svg></span>
@@ -326,6 +375,16 @@
         @endif
         <div class="topbar-actions">
           <a href="{{ route('home') }}" target="_blank" rel="noopener" class="btn-visit">Visit Store {!! icon('arrow-up-right') !!}</a>
+          <div class="dropdown">
+            <button type="button" class="topbar-bell" data-bs-toggle="dropdown" aria-label="Colour theme" data-theme-menu data-url="{{ route('admin.profile.theme') }}">
+              <span data-theme-icon="light">{!! icon('sun') !!}</span><span data-theme-icon="dark">{!! icon('moon') !!}</span><span data-theme-icon="system">{!! icon('monitor') !!}</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end">
+              <button type="button" class="dropdown-item" data-theme-set="light">{!! icon('sun') !!} Light</button>
+              <button type="button" class="dropdown-item" data-theme-set="dark">{!! icon('moon') !!} Dark</button>
+              <button type="button" class="dropdown-item" data-theme-set="system">{!! icon('monitor') !!} Same as device</button>
+            </div>
+          </div>
           @if($adminUser->canSection('messages'))
           <a href="{{ route('admin.messages.index') }}" class="topbar-bell" aria-label="Messages{{ $unreadMessages ? ', '.$unreadMessages.' unread' : '' }}">{!! icon('bell') !!}@if($unreadMessages)<span class="bell-dot"></span>@endif</a>
           @endif

@@ -81,7 +81,12 @@ class WholesaleCart
             }
             $price = (float) $product->wholesale_price;
             $lines->push((object) [
+                'key' => (string) $product->id,
                 'product' => $product,
+                // Wholesale is bought per product; sized products ship in their first size.
+                'color' => null,
+                'variant' => $product->variant_options[0]['label'] ?? null,
+                'wholesale' => true,
                 'qty' => (int) $qty,
                 'min' => $product->wholesale_min_qty,
                 'price' => $price,
@@ -89,6 +94,7 @@ class WholesaleCart
                 'enough_stock' => $product->stock >= (int) $qty,
             ]);
         }
+
         return $lines;
     }
 
@@ -98,12 +104,22 @@ class WholesaleCart
         $subtotal = (float) $lines->sum('total');
         $shipping = $lines->isEmpty() ? 0 : Cart::shippingFee($area, $subtotal);
 
+        $min = (float) setting('wholesale_min_order', 0);
+
+        // Same shape as Cart::totals() so PlaceOrder can turn either cart into an order.
         return [
             'lines' => $lines,
             'count' => (int) $lines->sum('qty'),
             'subtotal' => $subtotal,
+            'bulk_discount' => 0,
+            'discount' => 0,
             'shipping' => $shipping,
             'total' => max($subtotal + $shipping, 0),
+            'coupon' => null,
+            'wholesale_total' => $subtotal,
+            'wholesale_error' => $subtotal > 0 && $min > 0 && $subtotal < $min
+                ? 'Wholesale orders start from '.money($min).'. Add '.money($min - $subtotal).' more.'
+                : null,
         ];
     }
 }

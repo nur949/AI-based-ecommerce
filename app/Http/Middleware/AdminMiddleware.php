@@ -34,6 +34,7 @@ class AdminMiddleware
         'testimonials' => 'storefront',
         'store-locations' => 'storefront',
         'faqs' => 'storefront',
+        'chat-answers' => 'orders',
         'pages' => 'settings',
     ];
 
@@ -43,6 +44,7 @@ class AdminMiddleware
 
         if (! $user || ! $user->canAccessAdmin()) {
             auth()->logout();
+
             return redirect()->route('admin.login')->with('error', 'This account has no admin access.');
         }
 
@@ -84,7 +86,10 @@ class AdminMiddleware
             'appearance', 'couriers' => 'settings',
             'messages' => 'messages',
             'users', 'roles', 'permissions' => 'users',
-            'settings', 'blocks' => 'settings',
+            'settings', 'blocks', 'security-log' => 'settings',
+            'ai-chats' => 'orders',
+            'wholesale' => 'customers',
+            'vendors', 'vendor-payouts' => 'settings',
             'call-center' => 'callcenter',
             'reports' => 'reports',
             default => null, // login, logout, profile

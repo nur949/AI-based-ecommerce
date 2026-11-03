@@ -2,16 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\PlaceOrder;
 use App\Http\Middleware\DeviceIdMiddleware;
-use App\Models\Coupon;
 use App\Models\IncompleteOrder;
 use App\Models\Order;
-use App\Models\Product;
 use App\Support\Cart;
-use App\Support\Notifier;
+use App\Support\Security\OrderRiskGuard;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class CheckoutController extends Controller
 {
@@ -23,6 +22,7 @@ class CheckoutController extends Controller
         if ($totals['lines']->isEmpty()) {
             return redirect()->route('cart');
         }
+
         return view('site.checkout', $totals + ['area' => $area, 'customer' => $customer]);
     }
 
@@ -54,94 +54,16 @@ class CheckoutController extends Controller
         if ($isMobile && ! bd_phone($data['sender_number'] ?? '')) {
             throw ValidationException::withMessages(['sender_number' => 'Please enter the mobile number you paid from, for example 01712345678.']);
         }
-        if (self::isDuplicate($phone)) {
-            throw ValidationException::withMessages(['phone' => self::duplicateMessage()]);
+        try {
+            OrderRiskGuard::check($request, $phone, $data['customer_name'], $data['address'], $data['payment_method']);
+        } catch (RuntimeException $e) {
+            throw ValidationException::withMessages(['phone' => $e->getMessage()]);
         }
 
-        $order = DB::transaction(function () use ($data, $phone, $request, $isMobile) {
-            $totals = Cart::totals($data['area']);
-            if ($totals['lines']->isEmpty()) {
-                return null;
-            }
-
-            // Lock the rows so two customers cannot buy the last item at the same time.
-            $products = Product::whereIn('id', $totals['lines']->pluck('product.id'))->lockForUpdate()->get()->keyBy('id');
-            $needed = $totals['lines']->groupBy(fn ($l) => $l->product->id)->map(fn ($g) => $g->sum('qty'));
-            foreach ($needed as $id => $qty) {
-                $p = $products->get($id);
-                if (! $p || $p->stock < $qty) {
-                    throw ValidationException::withMessages(['cart' => ($p?->name ?? 'An item').' only has '.max($p?->stock ?? 0, 0).' left in stock. Please update your cart.']);
-                }
-            }
-
-            $order = Order::create([
-                'order_number' => Order::nextNumber(),
-                'customer_id' => $request->user('customer')?->id,
-                'customer_name' => clean_dashes($data['customer_name']),
-                'phone' => $phone,
-                'email' => $data['email'] ?? null,
-                'address' => clean_dashes($data['address']),
-                'city' => $data['city'] ?? null,
-                'area' => $data['area'],
-                'note' => $data['note'] ?? null,
-                'subtotal' => $totals['subtotal'],
-                'shipping' => $totals['shipping'],
-                'discount' => $totals['discount'],
-                'bulk_discount' => $totals['bulk_discount'],
-                'total' => $totals['total'],
-                'coupon_code' => $totals['coupon']?->code,
-                'payment_method' => $data['payment_method'],
-                'transaction_id' => $isMobile ? strtoupper(trim($data['transaction_id'])) : null,
-                'sender_number' => $isMobile ? bd_phone($data['sender_number']) : null,
-                'status' => 'pending',
-                'ip' => $request->ip(),
-                'device_id' => DeviceIdMiddleware::id($request),
-            ]);
-
-            foreach ($totals['lines'] as $line) {
-                $order->items()->create([
-                    'product_id' => $line->product->id,
-                    'name' => $line->product->name,
-                    'sku' => $line->product->sku,
-                    'image' => $line->product->image,
-                    'color' => $line->color,
-                    'variant' => $line->variant,
-                    'price' => $line->price,
-                    'qty' => $line->qty,
-                    'total' => $line->total,
-                ]);
-            }
-            foreach ($needed as $id => $qty) {
-                $products[$id]->decrement('stock', $qty, ['sold' => DB::raw('sold + '.(int) $qty)]);
-            }
-            if ($totals['coupon']) {
-                Coupon::whereKey($totals['coupon']->id)->increment('used_count');
-            }
-            $order->histories()->create(['status' => 'pending', 'note' => 'Order placed on the website.']);
-
-            return $order;
-        });
-
+        $order = PlaceOrder::run($request, $data, $phone);
         if (! $order) {
             return redirect()->route('cart');
         }
-
-        Cart::clear();
-        if ($id = session()->pull('incomplete_order_id')) {
-            IncompleteOrder::whereKey($id)->delete();
-        }
-        session(['last_order' => $order->order_number]);
-
-        Notifier::send('New order '.$order->order_number.' ('.money($order->total).')', [
-            'Order' => $order->order_number,
-            'Customer' => $order->customer_name,
-            'Phone' => $order->phone,
-            'Address' => $order->address.' ('.($order->area === 'outside' ? 'Outside Dhaka' : 'Inside Dhaka').')',
-            'Payment' => $order->payment_label.($order->transaction_id ? ' TrxID '.$order->transaction_id.' from '.$order->sender_number : ''),
-            'Items' => $order->items->map(fn ($i) => $i->qty.' x '.$i->name.trim(' '.$i->variant.' '.$i->color))->implode(', '),
-            'Total' => money($order->total),
-            'Admin link' => route('admin.orders.show', $order),
-        ], $order->email);
 
         return redirect()->route('order.complete', $order->order_number);
     }
@@ -184,6 +106,7 @@ class CheckoutController extends Controller
             $row = IncompleteOrder::create($data);
             session(['incomplete_order_id' => $row->id]);
         }
+
         return response()->json(['ok' => true]);
     }
 
@@ -194,12 +117,14 @@ class CheckoutController extends Controller
             return false;
         }
         $window = max(1, (int) setting('duplicate_window_minutes', 60));
+
         return Order::where('phone', $phone)->where('created_at', '>=', now()->subMinutes($window))->exists();
     }
 
     public static function duplicateMessage(): string
     {
         $msg = setting('duplicate_block_message') ?: 'You placed an order with this number a short while ago. To change it or order again, please call us on {hotline}.';
+
         return str_replace('{hotline}', (string) setting('hotline', setting('phone', '')), $msg);
     }
 
@@ -207,6 +132,7 @@ class CheckoutController extends Controller
     {
         abort_unless(session('last_order') === $number, 404);
         $order = Order::where('order_number', $number)->with('items')->firstOrFail();
+
         return view('site.order-complete', compact('order'));
     }
 
@@ -220,6 +146,7 @@ class CheckoutController extends Controller
                 ->where('phone', bd_phone($request->get('phone')) ?? '-')
                 ->with(['items', 'histories'])->first();
         }
+
         return view('site.track', compact('order', 'searched'));
     }
 }

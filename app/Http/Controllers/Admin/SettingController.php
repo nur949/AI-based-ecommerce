@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ChatAnswer;
 use App\Models\Setting;
+use App\Support\Sanitizer;
 use App\Support\Uploader;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 
 class SettingController extends Controller
 {
@@ -16,6 +19,7 @@ class SettingController extends Controller
         if (isset($group['fields'])) {
             return $group['fields'];
         }
+
         return collect($group['sections'] ?? [])->flatMap(fn ($s) => $s['fields'])->all();
     }
 
@@ -23,6 +27,7 @@ class SettingController extends Controller
     {
         $groups = config('settings');
         abort_unless(isset($groups[$group]), 404);
+
         return view('admin.settings', [
             'groups' => $groups,
             'current' => $group,
@@ -75,7 +80,8 @@ class SettingController extends Controller
                     if ($request->boolean("remove_$key")) {
                         $current->value = null;
                     } elseif ($request->filled($key)) {
-                        $current->value = trim((string) $request->input($key));
+                        $plain = trim((string) $request->input($key));
+                        $current->value = ! empty($f['encrypt']) ? Crypt::encryptString($plain) : $plain;
                     } else {
                         continue 2;
                     }
@@ -88,7 +94,7 @@ class SettingController extends Controller
                     $current->value = $request->input($key);
                     break;
                 case 'richtext':
-                    $current->value = $request->filled($key) ? \App\Support\Sanitizer::html(clean_dashes((string) $request->input($key))) : null;
+                    $current->value = $request->filled($key) ? Sanitizer::html(clean_dashes((string) $request->input($key))) : null;
                     break;
                 default:
                     $current->value = $request->filled($key) ? clean_dashes(trim((string) $request->input($key))) : null;
@@ -97,9 +103,14 @@ class SettingController extends Controller
         }
 
         Cache::forget('site_settings');
+        // Saved chat answers can quote fees, phone numbers or policies from these settings.
+        if (! in_array($group, ['ai', 'security'], true)) {
+            ChatAnswer::forgetLearned();
+        }
         if ($group === 'courier') {
             Cache::flush(); // drop cached courier tokens and location lists
         }
+
         return back()->with('success', $groups[$group]['title'].' settings saved.');
     }
 }

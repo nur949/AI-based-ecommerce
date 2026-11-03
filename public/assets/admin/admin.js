@@ -176,3 +176,47 @@
         });
     });
 })();
+
+// Light / dark / same-as-device theme. The head script sets it before paint; this keeps it in
+// sync with the device and saves a new choice locally and on the admin's profile.
+(function () {
+    var root = document.documentElement;
+    var media = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function apply(pref) {
+        root.setAttribute('data-theme-pref', pref);
+        root.setAttribute('data-bs-theme', pref === 'dark' || (pref === 'system' && media.matches) ? 'dark' : 'light');
+        // Charts read their colours when drawn, so pages with charts redraw.
+        if (document.querySelector('.apexcharts-canvas')) {
+            window.location.reload();
+        }
+    }
+
+    media.addEventListener('change', function () {
+        if (root.getAttribute('data-theme-pref') === 'system') {
+            apply('system');
+        }
+    });
+
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-theme-set]');
+        if (!button) {
+            return;
+        }
+        var pref = button.getAttribute('data-theme-set');
+        try { localStorage.setItem('caremi-admin-theme', pref); } catch (e) {}
+        var menu = document.querySelector('[data-theme-menu]');
+        var token = document.querySelector('meta[name="csrf-token"]');
+        var saved = menu && token ? fetch(menu.getAttribute('data-url'), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token.content },
+            body: JSON.stringify({ theme: pref })
+        }).catch(function () {}) : Promise.resolve();
+        // Wait for the save before a chart page reloads, so the server copy matches.
+        if (document.querySelector('.apexcharts-canvas')) {
+            saved.then(function () { apply(pref); });
+        } else {
+            apply(pref);
+        }
+    });
+})();

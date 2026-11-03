@@ -51,7 +51,7 @@
           <div class="col-sm-6"><label class="form-label" for="f-body">Body Font</label><select id="f-body" name="theme_font" class="form-select" data-font="--sans">@foreach (A::FONTS as $f)<option @selected(old('theme_font', setting('theme_font', 'Inter')) === $f)>{{ $f }}</option>@endforeach</select></div>
           <div class="col-sm-6"><label class="form-label" for="f-head">Heading Font</label><select id="f-head" name="theme_heading_font" class="form-select" data-font="--serif">@foreach (A::FONTS as $f)<option @selected(old('theme_heading_font', setting('theme_heading_font', 'Plus Jakarta Sans')) === $f)>{{ $f }}</option>@endforeach</select></div>
           <div class="col-sm-6"><label class="form-label" for="f-weight">Heading Style</label><select id="f-weight" name="theme_heading_weight" class="form-select">@foreach (A::WEIGHTS as $k => $l)<option value="{{ $k }}" @selected(old('theme_heading_weight', setting('theme_heading_weight', '700')) === (string) $k)>{{ $l }}</option>@endforeach</select></div>
-          <div class="col-sm-6"><label class="form-label" for="f-radius">Corners</label><select id="f-radius" name="theme_radius" class="form-select">@foreach (A::RADII as $k => $l)<option value="{{ $k }}" @selected(old('theme_radius', setting('theme_radius', '8')) === (string) $k)>{{ $l }}</option>@endforeach</select></div>
+          <div class="col-sm-6"><label class="form-label" for="f-radius">Corners</label><select id="f-radius" name="theme_radius" class="form-select">@foreach (A::RADII as $k => $l)<option value="{{ $k }}" @selected(old('theme_radius', setting('theme_radius', '0')) === (string) $k)>{{ $l }}</option>@endforeach</select></div>
         </div>
       </section>
 

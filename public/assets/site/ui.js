@@ -1601,6 +1601,223 @@
       };
     });
 
+    /* ---------- AI beauty advisor chat ----------
+       Everything the server or the model sends is written with textContent, so a reply can
+       never inject markup. Product, cart and order cards are built element by element. */
+    Alpine.data('aiChat', function () {
+      return {
+        open: false,
+        busy: false,
+        loaded: false,
+        closed: false,
+        get chatClass() { return (this.open ? 'is-open ' : '') + (this.busy ? 'is-busy ' : '') + (this.closed ? 'is-closed' : ''); },
+        get expanded() { return this.open ? 'true' : 'false'; },
+        init: function () {
+          var self = this, root = this.$root;
+          root.addEventListener('click', function (e) {
+            var ask = e.target.closest('[data-ask]');
+            if (ask) { e.preventDefault(); self.ask(ask.dataset.ask); return; }
+            var add = e.target.closest('[data-chat-add]');
+            if (add) { e.preventDefault(); self.addToCart(add); return; }
+            var confirm = e.target.closest('[data-chat-confirm]');
+            if (confirm) { e.preventDefault(); self.confirmOrder(confirm); }
+          });
+        },
+        toggle: function () { if (this.open) this.close(); else this.show(); },
+        show: function () {
+          var self = this;
+          this.open = true;
+          document.documentElement.classList.add('chat-open');
+          if (!this.loaded) this.loadHistory();
+          setTimeout(function () { var i = qs('[data-input]', self.$root); if (i && window.innerWidth > 640) i.focus(); }, 60);
+        },
+        close: function () { this.open = false; document.documentElement.classList.remove('chat-open'); },
+        log: function () { return qs('[data-log]', this.$root); },
+        loadHistory: function () {
+          var self = this;
+          this.loaded = true;
+          send(this.$root.dataset.history).then(function (d) {
+            if (!d.messages || !d.messages.length) self.bubble('bot', d.greeting || 'Hi! How can I help you today?');
+            (d.messages || []).forEach(function (m) { self.bubble(m.role, m.text); });
+          }).catch(function () { self.bubble('bot', 'Hi! How can I help you today?'); });
+        },
+        key: function (e) {
+          if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send(); }
+        },
+        grow: function (e) {
+          var t = e.target;
+          t.style.height = 'auto';
+          t.style.height = Math.min(t.scrollHeight, 120) + 'px';
+        },
+        ask: function (text) {
+          var input = qs('[data-input]', this.$root);
+          input.value = text;
+          this.send();
+        },
+        send: function () {
+          var self = this, input = qs('[data-input]', this.$root), text = (input.value || '').trim();
+          if (!text || this.busy || this.closed) return;
+          input.value = '';
+          input.style.height = 'auto';
+          var quick = qs('[data-quick-wrap]', this.$root); if (quick) quick.remove();
+          this.bubble('me', text);
+          this.busy = true;
+          var typing = this.typing();
+          send(this.$root.dataset.send, { body: { message: text.slice(0, 600) } })
+            .then(function (d) { typing.remove(); self.answer(d); })
+            .catch(function (err) {
+              typing.remove();
+              self.bubble('bot', err.message || 'Something went wrong. Please try again.');
+              if (/closed for security/i.test(err.message || '')) self.shut();
+            })
+            .then(function () { self.busy = false; });
+        },
+        answer: function (d) {
+          var self = this;
+          if (d.reply) this.bubble('bot', d.reply);
+          (d.cards || []).forEach(function (c) { self.card(c); });
+          if (typeof d.cart_count === 'number') window.dispatchEvent(new CustomEvent('ee:sync', { detail: { count: d.cart_count } }));
+          if (d.blocked) this.shut();
+        },
+        shut: function () {
+          this.closed = true;
+          var form = qs('.aichat-form', this.$root); if (form) form.remove();
+        },
+        el: function (tag, cls, text) {
+          var n = document.createElement(tag);
+          if (cls) n.className = cls;
+          if (text != null) n.textContent = text;
+          return n;
+        },
+        // Light formatting only: line breaks and **bold**, all as text nodes.
+        bubble: function (role, text) {
+          var b = this.el('div', 'aichat-msg ' + (role === 'me' ? 'is-me' : 'is-bot')), self = this;
+          String(text || '').split(/\n+/).forEach(function (line) {
+            line = line.replace(/^\s*[*\-]\s+/, '• ');
+            var p = self.el('p');
+            line.split(/(\*\*[^*]+\*\*)/).forEach(function (part) {
+              if (/^\*\*[^*]+\*\*$/.test(part)) p.appendChild(self.el('strong', null, part.slice(2, -2)));
+              else if (part) p.appendChild(document.createTextNode(part));
+            });
+            b.appendChild(p);
+          });
+          this.push(b);
+        },
+        typing: function () {
+          var t = this.el('div', 'aichat-msg is-bot aichat-typing');
+          t.setAttribute('aria-label', 'Typing');
+          for (var i = 0; i < 3; i++) t.appendChild(this.el('i'));
+          this.push(t);
+          return t;
+        },
+        push: function (node) {
+          var log = this.log();
+          log.appendChild(node);
+          log.scrollTop = log.scrollHeight;
+        },
+        safeUrl: function (u) { return /^(https?:)?\/\//.test(u || '') || /^\//.test(u || '') ? u : '#'; },
+        card: function (c) {
+          var self = this, wrap;
+          if (c.type === 'products' && c.items && c.items.length) {
+            wrap = this.el('div', 'aichat-products');
+            // One row per product: photo, brand, name, price, then the action.
+            c.items.forEach(function (p) {
+              var item = self.el('article', 'aichat-prod' + (p.in_stock ? '' : ' is-out'));
+              var a = self.el('a', 'aichat-prod-img'); a.href = self.safeUrl(p.url); a.tabIndex = -1;
+              if (p.image) { var img = self.el('img'); img.src = self.safeUrl(p.image); img.alt = p.name || ''; img.loading = 'lazy'; img.width = 88; img.height = 88; a.appendChild(img); }
+              if (p.off) a.appendChild(self.el('span', 'aichat-prod-off', '-' + p.off + '%'));
+              item.appendChild(a);
+              var body = self.el('div', 'aichat-prod-body');
+              if (p.brand) body.appendChild(self.el('span', 'aichat-prod-brand', p.brand));
+              var name = self.el('a', 'aichat-prod-name', p.name); name.href = self.safeUrl(p.url); body.appendChild(name);
+              var price = self.el('div', 'aichat-prod-price');
+              price.appendChild(self.el('b', null, p.price));
+              if (p.old) price.appendChild(self.el('del', null, p.old));
+              body.appendChild(price);
+              var act = self.el('div', 'aichat-prod-act');
+              if (p.quick) {
+                var add = self.el('button', 'aichat-prod-add', 'Add to cart');
+                add.type = 'button'; add.dataset.chatAdd = String(p.id);
+                act.appendChild(add);
+              } else {
+                var pick = self.el('a', 'aichat-prod-add is-quiet', p.in_stock ? 'Choose size' : 'Out of stock');
+                pick.href = self.safeUrl(p.url); act.appendChild(pick);
+              }
+              var view = self.el('a', 'aichat-prod-link', 'Details'); view.href = self.safeUrl(p.url);
+              act.appendChild(view);
+              body.appendChild(act);
+              item.appendChild(body);
+              wrap.appendChild(item);
+            });
+          } else if (c.type === 'cart' && c.lines) {
+            wrap = this.el('div', 'aichat-cart');
+            wrap.appendChild(this.el('strong', 'aichat-card-title', 'Your cart'));
+            c.lines.forEach(function (l) {
+              var row = self.el('div', 'aichat-row');
+              row.appendChild(self.el('span', null, l.qty + ' x ' + l.name));
+              row.appendChild(self.el('b', null, l.line_total));
+              wrap.appendChild(row);
+            });
+            var total = this.el('div', 'aichat-row is-total');
+            total.appendChild(this.el('span', null, 'Subtotal'));
+            total.appendChild(this.el('b', null, c.total));
+            wrap.appendChild(total);
+          } else if (c.type === 'confirm' && c.summary && c.token) {
+            var s = c.summary;
+            wrap = this.el('div', 'aichat-confirm');
+            wrap.appendChild(this.el('strong', 'aichat-card-title', 'Check your order'));
+            (s.items || []).forEach(function (i) { wrap.appendChild(self.el('p', 'aichat-line', i)); });
+            [['Delivery', s.delivery], ['Discount', s.discount], ['Total', s.total]].forEach(function (r) {
+              if (!r[1]) return;
+              var row = self.el('div', 'aichat-row' + (r[0] === 'Total' ? ' is-total' : ''));
+              row.appendChild(self.el('span', null, r[0]));
+              row.appendChild(self.el('b', null, r[1]));
+              wrap.appendChild(row);
+            });
+            wrap.appendChild(this.el('p', 'aichat-ship', [s.name, s.phone, s.address, s.payment].filter(Boolean).join(' / ')));
+            var btn = this.el('button', 'btn btn-block aichat-confirm-btn', 'Confirm order');
+            btn.type = 'button'; btn.dataset.chatConfirm = c.token;
+            wrap.appendChild(btn);
+            wrap.appendChild(this.el('p', 'aichat-hint', 'Nothing is ordered until you press Confirm.'));
+          }
+          if (wrap) this.push(wrap);
+        },
+        addToCart: function (btn) {
+          var self = this;
+          if (btn.disabled) return;
+          btn.disabled = true;
+          send(EE.routes.add, { body: { product_id: btn.dataset.chatAdd, qty: 1 } }).then(function (d) {
+            syncCart(d);
+            window.dispatchEvent(new CustomEvent('ee:cart', { detail: { count: d.count, total: d.total, open: false } }));
+            btn.textContent = 'Added';
+            btn.classList.add('is-done');
+          }).catch(function (e) { btn.disabled = false; self.bubble('bot', e.message); });
+        },
+        confirmOrder: function (btn) {
+          var self = this;
+          if (btn.disabled) return;
+          btn.disabled = true;
+          btn.classList.add('is-loading');
+          send(this.$root.dataset.confirm, { body: { token: btn.dataset.chatConfirm } }).then(function (d) {
+            btn.classList.remove('is-loading');
+            btn.textContent = 'Order placed';
+            btn.classList.add('is-done');
+            self.bubble('bot', d.reply);
+            if (d.order && d.order.track) {
+              var a = self.el('a', 'aichat-track', 'Track order ' + d.order.number);
+              a.href = self.safeUrl(d.order.track);
+              self.push(a);
+            }
+            window.dispatchEvent(new CustomEvent('ee:sync', { detail: { count: d.cart_count || 0 } }));
+          }).catch(function (e) {
+            btn.classList.remove('is-loading');
+            btn.disabled = false;
+            self.bubble('bot', e.message);
+          });
+        }
+      };
+    });
+
     Alpine.data('footCol', function () {
       return {
         open: false,

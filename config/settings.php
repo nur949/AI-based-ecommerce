@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\Sms;
+
 /*
 | Site settings, grouped into admin tabs. Field types match config/admin.php.
 */
@@ -96,7 +98,7 @@ return [
     'sms' => [
         'title' => 'SMS gateway', 'icon' => 'mail',
         'fields' => [
-            'sms_provider' => ['type' => 'select', 'label' => 'Gateway', 'options' => App\Support\Sms::PROVIDERS, 'default' => 'bulksmsbd'],
+            'sms_provider' => ['type' => 'select', 'label' => 'Gateway', 'options' => Sms::PROVIDERS, 'default' => 'bulksmsbd'],
             'sms_api_key' => ['type' => 'secret', 'label' => 'API key', 'help' => 'BulkSMSBD: from your bulksmsbd.net panel.'],
             'sms_sender_id' => ['type' => 'text', 'label' => 'Sender ID', 'help' => 'The approved sender name or number, for example CareMi.'],
             'sms_custom_url' => ['type' => 'secret', 'label' => 'Custom gateway URL', 'help' => 'Only for "Other gateway". A GET URL with {number} and {message}, for example https://api.example.com/send?key=XXXX&to={number}&text={message}'],
@@ -113,6 +115,61 @@ return [
             ]],
             'fraud' => ['label' => 'Fraud check API', 'fields' => [
                 'bdcourier_api_key' => ['type' => 'secret', 'label' => 'BD Courier API key', 'help' => 'From bdcourier.com. Powers the Fraud Check button on the order list.'],
+            ]],
+        ],
+    ],
+
+    'marketplace' => [
+        'title' => 'Wholesale & vendors', 'icon' => 'store',
+        'sections' => [
+            'wholesale' => ['label' => 'Wholesale buyers', 'fields' => [
+                'wholesale_enabled' => ['type' => 'toggle', 'label' => 'Sell at wholesale prices to approved business accounts', 'default' => false],
+                'wholesale_require_license' => ['type' => 'toggle', 'label' => 'Trade licence is required to apply', 'default' => false],
+                'wholesale_min_order' => ['type' => 'number', 'label' => 'Minimum wholesale order value (taka)', 'default' => 0, 'help' => '0 means no minimum.'],
+                'wholesale_max_line_qty' => ['type' => 'number', 'label' => 'Most units of one product per wholesale order', 'default' => 500],
+                'wholesale_coupons' => ['type' => 'toggle', 'label' => 'Coupons also work on wholesale prices', 'default' => false],
+                'wholesale_intro' => ['type' => 'textarea', 'label' => 'Wholesale page text', 'rows' => 4, 'default' => 'Buying for a salon, pharmacy or shop? Open a wholesale account to see trade prices on every product that offers them. We check every application, usually within one working day.'],
+            ]],
+            'vendors' => ['label' => 'Vendors', 'fields' => [
+                'vendors_enabled' => ['type' => 'toggle', 'label' => 'Let other sellers apply to sell on CareMi', 'default' => false],
+                'vendor_commission' => ['type' => 'number', 'label' => 'Default commission (%)', 'default' => 10, 'help' => 'Taken from each vendor product sold. A vendor can have its own rate.'],
+                'vendor_min_payout' => ['type' => 'number', 'label' => 'Smallest payout a vendor can request (taka)', 'default' => 500],
+                'vendor_auto_approve_products' => ['type' => 'toggle', 'label' => 'Publish vendor products without review', 'default' => false],
+                'vendor_intro' => ['type' => 'textarea', 'label' => 'Sell on CareMi page text', 'rows' => 4, 'default' => 'Sell authentic Korean skincare to shoppers across Bangladesh. You list and stock your products, we handle the shop, payment and delivery, and pay out your earnings after each order is delivered.'],
+            ]],
+        ],
+    ],
+    'ai' => [
+        'title' => 'AI sales chat', 'icon' => 'sparkle',
+        'sections' => [
+            'assistant' => ['label' => 'Assistant', 'fields' => [
+                'ai_enabled' => ['type' => 'toggle', 'label' => 'Show the AI beauty advisor on the website', 'default' => false, 'help' => 'Needs a Gemini or OpenAI API key below.'],
+                'gemini_api_key' => ['type' => 'secret', 'encrypt' => true, 'label' => 'Gemini API key', 'help' => 'From aistudio.google.com. Stored encrypted and never shown again.'],
+                'ai_provider' => ['type' => 'select', 'label' => 'AI provider', 'options' => ['gemini' => 'Google Gemini (free tier)', 'openai' => 'OpenAI (paid credits)'], 'default' => 'gemini'],
+                'gemini_model' => ['type' => 'text', 'label' => 'Gemini models', 'default' => 'gemini-3.5-flash-lite, gemini-2.5-flash-lite', 'help' => 'Free-tier models, separated by commas. The next one is used when the first runs out of its free quota. Check the limits for your key in Google AI Studio.'],
+                'ai_requests_per_minute' => ['type' => 'number', 'label' => 'Gemini requests per minute (per model)', 'default' => 10, 'help' => 'Keep it under the free per-minute limit so shoppers see a polite message instead of errors.'],
+                'openai_api_key' => ['type' => 'secret', 'encrypt' => true, 'label' => 'OpenAI API key (optional, paid)', 'help' => 'From platform.openai.com. OpenAI API use needs paid credits; a ChatGPT subscription does not include it. Stored encrypted and never shown again.'],
+                'openai_model' => ['type' => 'text', 'label' => 'OpenAI model', 'default' => 'gpt-4.1-mini', 'help' => 'For example gpt-4.1-mini (fast, low cost) or gpt-4.1.'],
+                'ai_openai_fallback' => ['type' => 'toggle', 'label' => 'Use OpenAI when Gemini is out of free quota (costs money)', 'default' => false, 'help' => 'Off: shoppers are told the assistant reached its free limit and are given the hotline.'],
+                'ai_bot_name' => ['type' => 'text', 'label' => 'Assistant name', 'default' => 'Mi, CareMi beauty advisor'],
+                'ai_greeting' => ['type' => 'textarea', 'label' => 'First message', 'rows' => 2],
+                'ai_quick_replies' => ['type' => 'textarea', 'label' => 'Suggested questions', 'rows' => 4, 'help' => 'One per line, shown as tap-to-ask buttons.'],
+                'ai_instructions' => ['type' => 'textarea', 'label' => 'Extra instructions for the assistant', 'rows' => 4, 'help' => 'For example current offers to mention. The assistant still cannot change prices or skip the confirm step.'],
+            ]],
+        ],
+    ],
+
+    'security' => [
+        'title' => 'Security', 'icon' => 'shield-lock',
+        'sections' => [
+            'firewall' => ['label' => 'Firewall and auto block', 'fields' => [
+                'security_firewall' => ['type' => 'toggle', 'label' => 'Firewall on (blocks injection, scanners and blocked visitors)', 'default' => true],
+                'security_auto_block' => ['type' => 'toggle', 'label' => 'Auto block IP and device after attacks or fraud', 'default' => true],
+                'security_strike_limit' => ['type' => 'number', 'label' => 'Strikes before a block', 'default' => 3, 'help' => 'Soft abuse (fake details, repeat orders, prompt attacks) blocks after this many strikes. Hard attacks block at once.'],
+                'security_strike_window' => ['type' => 'number', 'label' => 'Strike window (minutes)', 'default' => 60],
+                'ai_block_hours' => ['type' => 'number', 'label' => 'First block length (hours)', 'default' => 24, 'help' => 'Doubles for every repeat block, up to 30 days.'],
+                'security_max_orders_per_day' => ['type' => 'number', 'label' => 'Most orders per IP or device in 24 hours', 'default' => 3],
+                'security_allow_ips' => ['type' => 'textarea', 'label' => 'Never block these IPs', 'rows' => 2, 'help' => 'Office or staff IPs, separated by spaces or commas.'],
             ]],
         ],
     ],

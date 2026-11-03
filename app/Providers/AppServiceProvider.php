@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\DeviceIdMiddleware;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Concern;
@@ -12,9 +13,12 @@ use App\Models\Review;
 use App\Models\StockAlert;
 use App\Models\StoreLocation;
 use App\Support\Cart;
+use App\Support\Security\SecurityGuard;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -29,6 +33,19 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::useBootstrapFive();
+
+        // Chat and storefront limits. Going over them is logged as a strike, so floods end in a block.
+        $by = fn ($r) => $r->ip().'|'.DeviceIdMiddleware::id($r);
+        $strike = fn (string $what) => function ($request, array $headers) use ($what) {
+            SecurityGuard::report($request, 'rate_limit', $what);
+
+            return response()->json(['message' => 'You are sending messages too fast. Please wait a minute.'], 429, $headers);
+        };
+        RateLimiter::for('chat', fn ($r) => [
+            Limit::perMinute(12)->by('chat-m:'.$by($r))->response($strike('chat per minute')),
+            Limit::perDay(200)->by('chat-d:'.$by($r))->response($strike('chat per day')),
+        ]);
+        RateLimiter::for('chat-confirm', fn ($r) => Limit::perMinute(4)->by('chat-c:'.$by($r))->response($strike('order confirm')));
         Model::preventLazyLoading(! $this->app->isProduction());
 
         if ($this->app->environment('production')) {

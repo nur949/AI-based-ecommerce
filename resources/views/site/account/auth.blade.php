@@ -11,13 +11,17 @@
         <div class="auth-panel">
             @if ($authBg)<img class="auth-bg" src="{{ $authBg }}" alt="" width="700" height="900">@endif
             <div class="auth-copy">
-                <p class="hero-kicker">{{ setting('site_name', 'CareMi') }} account</p>
-                <h2>Your routine, your orders, in one place.</h2>
-                <ul>
-                    <li>{!! icon('receipt') !!} Every order and its delivery status</li>
-                    <li>{!! icon('zap') !!} Faster checkout with saved details</li>
-                    <li>{!! icon('gift') !!} Members-first offers and restock alerts</li>
-                </ul>
+                @hasSection('panel')
+                    @yield('panel')
+                @else
+                    <p class="hero-kicker">{{ setting('site_name', 'CareMi') }} account</p>
+                    <h2>Your routine, your orders, in one place.</h2>
+                    <ul>
+                        <li>{!! icon('receipt') !!} Every order and its delivery status</li>
+                        <li>{!! icon('zap') !!} Faster checkout with saved details</li>
+                        <li>{!! icon('gift') !!} Members-first offers and restock alerts</li>
+                    </ul>
+                @endif
             </div>
         </div>
         <div class="auth-card">

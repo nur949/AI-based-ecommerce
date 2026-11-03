@@ -135,15 +135,22 @@ class Product extends Model
         return $this->hasMany(ProductImage::class)->orderBy('sort_order');
     }
 
+    /** Visible in the shop: active, approved, and from CareMi or an approved vendor. */
     public function scopeActive(Builder $q): Builder
     {
-        return $q->where('is_active', true);
+        return $q->where('products.is_active', true)->where('products.is_approved', true)
+            ->where(fn ($w) => $w->whereNull('products.vendor_id')->orWhereIn('products.vendor_id', Vendor::approved()->select('id')));
+    }
+
+    public function vendor(): BelongsTo
+    {
+        return $this->belongsTo(Vendor::class);
     }
 
     /** Products sold at wholesale: a wholesale price and a minimum quantity are set. */
     public function scopeWholesale(Builder $q): Builder
     {
-        return $q->where('is_active', true)->where('wholesale_price', '>', 0)->where('wholesale_min', '>', 0);
+        return $q->active()->where('wholesale_price', '>', 0)->where('wholesale_min', '>', 0);
     }
 
     public function getIsWholesaleAttribute(): bool

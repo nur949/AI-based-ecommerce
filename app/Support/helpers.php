@@ -2,7 +2,9 @@
 
 use App\Models\Setting;
 use App\Support\Icon;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Schema;
 
 if (! function_exists('setting')) {
@@ -14,12 +16,29 @@ if (! function_exists('setting')) {
             try {
                 $all = Cache::rememberForever('site_settings', fn () => Schema::hasTable('settings')
                     ? Setting::pluck('value', 'key')->toArray() : []);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $all = [];
             }
         }
         $value = $all[$key] ?? null;
+
         return ($value === null || $value === '') ? $default : $value;
+    }
+}
+
+if (! function_exists('secret_setting')) {
+    /** A setting saved encrypted (Settings fields with 'encrypt' => true). Older plain values still read. */
+    function secret_setting(string $key): ?string
+    {
+        $value = setting($key);
+        if (! $value) {
+            return null;
+        }
+        try {
+            return Crypt::decryptString($value);
+        } catch (DecryptException) {
+            return $value;
+        }
     }
 }
 
@@ -30,6 +49,7 @@ if (! function_exists('media')) {
         if (! $path) {
             return null;
         }
+
         return preg_match('#^https?://#', $path) ? $path : asset($path);
     }
 }
@@ -70,6 +90,7 @@ if (! function_exists('brand_logo_html')) {
         }
         $alt = e($alt);
         $imgs = collect($logos)->map(fn ($src, $i) => '<img src="'.e($src).'" alt="'.($i ? '' : $alt).'"'.($imgClass ? ' class="'.e($imgClass).'"' : '').($attrs ? ' '.$attrs : '').'>')->implode('');
+
         return count($logos) > 1 ? '<span class="brand-swap">'.$imgs.'</span>' : $imgs;
     }
 }
@@ -104,6 +125,7 @@ if (! function_exists('money')) {
         $amount = (float) $amount;
         $decimals = floor($amount) == $amount ? 0 : 2;
         $symbol = setting('currency_symbol', 'Tk');
+
         // Non-breaking space, as in the design ("৳ 1,250"), so the sign never wraps away from the number.
         return $symbol."\u{00A0}".number_format($amount, $decimals);
     }
@@ -126,6 +148,7 @@ if (! function_exists('color_hex')) {
                 return $hex;
             }
         }
+
         return '#8a8f96';
     }
 }
@@ -153,6 +176,7 @@ if (! function_exists('clean_dashes')) {
         if (! mb_check_encoding($text, 'UTF-8')) {
             $text = mb_convert_encoding($text, 'UTF-8', 'Windows-1252');
         }
+
         return str_replace([' — ', '—', ' – ', '–'], [', ', ', ', ' - ', '-'], $text);
     }
 }
@@ -165,6 +189,7 @@ if (! function_exists('bd_phone')) {
         if (str_starts_with($digits, '880')) {
             $digits = substr($digits, 2);
         }
+
         return preg_match('/^01[3-9]\d{8}$/', $digits) ? $digits : null;
     }
 }
@@ -189,6 +214,7 @@ if (! function_exists('initials')) {
     function initials(?string $name): string
     {
         $parts = preg_split('/\s+/', trim((string) $name));
+
         return strtoupper(mb_substr($parts[0] ?? '', 0, 1).mb_substr($parts[1] ?? '', 0, 1));
     }
 }

@@ -13,16 +13,17 @@ class AppearanceController extends Controller
 {
     /** Colour settings => [label, storefront CSS variable, default]. */
     public const COLORS = [
-        'theme_primary' => ['Primary Color', '--brand', '#17622D'],
-        'theme_title' => ['Heading Color', '--title', '#0F5228'],
-        'theme_bar' => ['Top Bar & Footer', '--bar', '#1C4A2A'],
+        'theme_primary' => ['Primary Color', '--brand', '#B03A62'],
+        'theme_title' => ['Heading Color', '--title', '#6E1F3C'],
+        'theme_bar' => ['Top Bar & Footer', '--bar', '#7A2342'],
         'theme_sale' => ['Sale & Offer Color', '--sale', '#C8243A'],
-        'theme_bg' => ['Background', '--bg', '#FFFEFC'],
-        'theme_ink' => ['Text Color', '--ink', '#1C1F1D'],
+        'theme_bg' => ['Background', '--bg', '#FFFAFB'],
+        'theme_ink' => ['Text Color', '--ink', '#24181D'],
     ];
 
     /** Ready-made palettes: name => [primary, heading, bar, sale, background, text]. */
     public const PRESETS = [
+        'Blush Pink' => ['#B03A62', '#6E1F3C', '#7A2342', '#C8243A', '#FFFAFB', '#24181D'],
         'Fresh Green' => ['#17622D', '#0F5228', '#1C4A2A', '#C8243A', '#FFFEFC', '#1C1F1D'],
         'K-Beauty Pink' => ['#D63F7A', '#8E1F4E', '#7A1C44', '#E0285A', '#FFFBFC', '#2A1A22'],
         'Korean Blue' => ['#1F5FBF', '#123E80', '#163A6B', '#D93A3A', '#FCFDFF', '#16202E'],
@@ -35,7 +36,7 @@ class AppearanceController extends Controller
 
     public const WEIGHTS = ['600' => 'Semi Bold', '700' => 'Bold', '800' => 'Extra Bold'];
 
-    public const RADII = ['4' => 'Sharp', '8' => 'Soft', '14' => 'Rounded'];
+    public const RADII = ['0' => 'Square', '4' => 'Sharp', '8' => 'Soft', '14' => 'Rounded'];
 
     public function edit()
     {
@@ -71,7 +72,7 @@ class AppearanceController extends Controller
         Setting::whereIn('key', array_merge(array_keys(self::COLORS), ['theme_font', 'theme_heading_font', 'theme_heading_weight', 'theme_radius']))->delete();
         Cache::forget('site_settings');
 
-        return back()->with('success', 'Colours and fonts are back to the original CareMi look.');
+        return back()->with('success', 'Colours, fonts and corners are back to the original CareMi look.');
     }
 
     /** CSS variables for the storefront, only for values that differ from the built-in theme. */
@@ -97,8 +98,9 @@ class AppearanceController extends Controller
             $vars[] = "--serif:\"$heading\",system-ui,\"Hind Siliguri\",sans-serif";
         }
         $radius = setting('theme_radius');
-        if ($radius && array_key_exists($radius, self::RADII) && $radius !== '8') {
+        if ($radius !== null && $radius !== '' && array_key_exists($radius, self::RADII) && $radius !== '0') {
             $r = (int) $radius;
+            $vars[] = '--r-sm:'.max(2, $r - 4).'px';
             $vars[] = '--r:'.max(2, $r - 2).'px';
             $vars[] = '--r-lg:'.$r.'px';
             $vars[] = '--r-xl:'.($r + 2).'px';
@@ -118,6 +120,24 @@ class AppearanceController extends Controller
         return collect([setting('theme_font'), setting('theme_heading_font')])
             ->filter(fn ($f) => $f && in_array($f, self::FONTS, true) && ! in_array($f, ['Inter', 'Plus Jakarta Sans'], true))
             ->unique()->values()->all();
+    }
+
+    /**
+     * Admin panel colours follow the storefront primary colour. Dark mode gets a lighter tint
+     * of it for links and text so contrast still passes on the dark surface.
+     */
+    public static function adminCss(): string
+    {
+        $primary = setting('theme_primary');
+        $primary = $primary && preg_match('/^#[0-9A-Fa-f]{6}$/', $primary) ? strtoupper($primary) : self::COLORS['theme_primary'][2];
+        $rgb = implode(',', array_map('hexdec', str_split(ltrim($primary, '#'), 2)));
+        $light = self::shade($primary, 0.35);
+        $lightRgb = implode(',', array_map('hexdec', str_split(ltrim($light, '#'), 2)));
+
+        return ":root{--tblr-primary:$primary;--tblr-primary-rgb:$rgb;--tblr-primary-darken:".self::shade($primary, -0.15)
+            .';--admin-primary-dark:'.self::shade($primary, -0.18).';--admin-side:'.self::shade($primary, -0.62)
+            .";--tblr-link-color:$primary;--tblr-link-color-rgb:$rgb}"
+            ."[data-bs-theme=dark]{--tblr-link-color:$light;--tblr-link-color-rgb:$lightRgb;--admin-side:#161216}";
     }
 
     protected static function shade(string $hex, float $amount): string

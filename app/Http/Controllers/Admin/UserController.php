@@ -17,6 +17,7 @@ class UserController extends Controller
     public function index()
     {
         $users = User::with('role')->latest()->paginate(20);
+
         return view('admin.users.index', compact('users'));
     }
 
@@ -35,6 +36,7 @@ class UserController extends Controller
             'is_admin' => $request->boolean('is_admin'),
             'role_id' => $data['role_id'] ?? null,
         ]);
+
         return redirect()->route('admin.users.index')->with('success', 'User created.');
     }
 
@@ -57,6 +59,7 @@ class UserController extends Controller
             $user->password = Hash::make($data['password']);
         }
         $user->save();
+
         return redirect()->route('admin.users.index')->with('success', 'User updated.');
     }
 
@@ -67,12 +70,22 @@ class UserController extends Controller
         }
         Uploader::delete($user->avatar);
         $user->delete();
+
         return back()->with('success', 'User deleted.');
     }
 
     public function profile()
     {
         return view('admin.users.profile', ['user' => Auth::user()]);
+    }
+
+    /** Light, dark or follow the device; saved so it carries over to other devices. */
+    public function updateTheme(Request $request)
+    {
+        $data = $request->validate(['theme' => ['required', Rule::in(User::ADMIN_THEMES)]]);
+        $request->user()->forceFill(['admin_theme' => $data['theme']])->save();
+
+        return response()->noContent();
     }
 
     public function updateProfile(Request $request)
@@ -95,6 +108,7 @@ class UserController extends Controller
             $user->avatar = Uploader::store($request->file('avatar'), 'users');
         }
         $user->save();
+
         return back()->with('success', 'Profile updated.');
     }
 

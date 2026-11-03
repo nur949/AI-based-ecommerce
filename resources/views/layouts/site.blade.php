@@ -25,7 +25,7 @@
     <meta property="og:type" content="@yield('og_type', 'website')">
     @if ($ogImage)<meta property="og:image" content="{{ $ogImage }}">@endif
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="theme-color" content="#244C3B">
+    <meta name="theme-color" content="#FBEAEF">
     <link rel="icon" href="{{ $favicon }}">
     <link rel="apple-touch-icon" href="{{ media(setting('favicon')) ?: asset('apple-touch-icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -209,6 +209,8 @@
                 <a href="{{ route('faq') }}">FAQ</a>
                 <a href="{{ route('contact') }}">Contact us</a>
                 @if ($hasStores)<a href="{{ route('stores') }}">Our stores</a>@endif
+                @if (setting('wholesale_enabled', '0') === '1')<a href="{{ route('wholesale') }}">Become a wholesaler</a>@endif
+                @if (setting('vendors_enabled', '0') === '1' && Route::has('vendor.register'))<a href="{{ route('vendor.register') }}">Sell on {{ setting('site_name', 'CareMi') }}</a>@endif
             </div>
         </div>
         <div class="ftr-contact">
@@ -241,6 +243,46 @@
 
 @if ($wa = setting('whatsapp'))
     <a class="wa-float" href="https://wa.me/{{ preg_replace('/\D/', '', $wa) }}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">{!! icon('whatsapp') !!}</a>
+@endif
+
+@if (setting('ai_enabled') === '1' && \App\Services\Ai\AiModel::configured())
+    @php
+        $botName = setting('ai_bot_name', 'Mi, CareMi beauty advisor');
+        $botInitials = \Illuminate\Support\Str::of($botName)->before(',')->trim()->substr(0, 2)->value() ?: 'Mi';
+        $quickReplies = collect(preg_split('/\R/', (string) setting('ai_quick_replies', "Suggest a routine for oily skin\nBest sunscreen for humid weather\nI have acne, what should I use?\nTrack my order")))->map(fn ($q) => trim($q))->filter()->take(4);
+    @endphp
+    {{-- AI beauty advisor. Messages are drawn with textContent in ui.js, never as HTML. --}}
+    <div class="aichat" x-data="aiChat" x-bind:class="chatClass" x-on:keydown.escape="close"
+         data-history="{{ route('chat.history') }}" data-send="{{ route('chat.message') }}" data-confirm="{{ route('chat.confirm') }}">
+        <button type="button" class="aichat-launch" x-on:click="toggle" x-bind:aria-expanded="expanded" aria-controls="aichat-panel" aria-expanded="false">
+            <span class="aichat-dot" aria-hidden="true">{{ $botInitials }}</span>
+            <span class="aichat-launch-text">Need help choosing?</span>
+        </button>
+        <section class="aichat-panel" id="aichat-panel" role="dialog" aria-label="{{ $botName }}" x-show="open" style="display:none">
+            <header class="aichat-head">
+                <span class="aichat-dot" aria-hidden="true">{{ $botInitials }}</span>
+                <div class="aichat-who">
+                    <strong>{{ $botName }}</strong>
+                    <span><i aria-hidden="true"></i> Skincare help, any time</span>
+                </div>
+                <button type="button" class="aichat-x" x-on:click="close" aria-label="Close chat">{!! icon('x') !!}</button>
+            </header>
+            <div class="aichat-log" data-log aria-live="polite"></div>
+            @if ($quickReplies->isNotEmpty())
+                <div class="aichat-quick" data-quick-wrap>
+                    @foreach ($quickReplies as $q)
+                        <button type="button" data-ask="{{ $q }}">{{ $q }}</button>
+                    @endforeach
+                </div>
+            @endif
+            <form class="aichat-form" x-on:submit.prevent="send">
+                <label for="aichat-input" class="sr-only">Your message</label>
+                <textarea id="aichat-input" data-input rows="1" maxlength="600" placeholder="Ask about products or your order" x-on:keydown="key" x-on:input="grow"></textarea>
+                <button type="submit" class="aichat-send" x-bind:disabled="busy" aria-label="Send message">{!! icon('send') !!}</button>
+            </form>
+            <p class="aichat-note">Automated advisor. Check product labels; our team calls to confirm every order.</p>
+        </section>
+    </div>
 @endif
 
 <div class="overlay" x-show="overlayOn" x-on:click="closeAll" x-transition.opacity style="display:none"></div>

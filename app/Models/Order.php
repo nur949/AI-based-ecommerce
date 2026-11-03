@@ -86,6 +86,11 @@ class Order extends Model
         return $this->hasMany(OrderComment::class)->latest();
     }
 
+    public function vendorOrders()
+    {
+        return $this->hasMany(VendorOrder::class);
+    }
+
     public function items()
     {
         return $this->hasMany(OrderItem::class);
@@ -141,7 +146,7 @@ class Order extends Model
                 foreach ($this->items as $item) {
                     if ($item->product) {
                         $nowReleased
-                            ? $item->product->increment('stock', $item->qty, ['sold' => DB::raw('GREATEST(sold - '.(int) $item->qty.', 0)')])
+                            ? $item->product->increment('stock', $item->qty, ['sold' => DB::raw('CASE WHEN sold > '.(int) $item->qty.' THEN sold - '.(int) $item->qty.' ELSE 0 END')])
                             : $item->product->decrement('stock', $item->qty, ['sold' => DB::raw('sold + '.(int) $item->qty)]);
                     }
                 }
@@ -155,6 +160,13 @@ class Order extends Model
             }
             $this->save();
         });
+        if ($status !== $previous) {
+            if ($status === 'delivered') {
+                \App\Actions\SettleVendorEarnings::credit($this);
+            } elseif ($previous === 'delivered') {
+                \App\Actions\SettleVendorEarnings::reverse($this);
+            }
+        }
         // A note on the same status must not text the customer again.
         if ($status !== $previous && in_array($status, ['shipped', 'delivered', 'cancelled'], true)) {
             \App\Support\Sms::forOrderEvent($this, $status);

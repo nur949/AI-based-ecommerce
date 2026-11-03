@@ -9,6 +9,8 @@ class User extends Authenticatable
 {
     use Notifiable;
 
+    public const ADMIN_THEMES = ['light', 'dark', 'system'];
+
     protected $fillable = ['name', 'email', 'password', 'avatar', 'is_admin', 'role_id'];
 
     protected $hidden = ['password', 'remember_token'];
@@ -34,6 +36,7 @@ class User extends Authenticatable
         if ($this->is_admin) {
             return true;
         }
+
         return $this->role ? $this->role->hasModule($module) : false;
     }
 
@@ -82,6 +85,7 @@ class User extends Authenticatable
                 return route($route[0], $route[1] ?? []);
             }
         }
+
         return route('admin.login');
     }
 

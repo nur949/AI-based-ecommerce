@@ -1,5 +1,29 @@
 <?php
 
+use App\Models\Article;
+use App\Models\Banner;
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\ChatAnswer;
+use App\Models\Concern;
+use App\Models\Coupon;
+use App\Models\Customer;
+use App\Models\Faq;
+use App\Models\HomeSection;
+use App\Models\Ingredient;
+use App\Models\Look;
+use App\Models\Page;
+use App\Models\Product;
+use App\Models\Reel;
+use App\Models\ReturnRequest;
+use App\Models\Review;
+use App\Models\Slider;
+use App\Models\StockAlert;
+use App\Models\StoreLocation;
+use App\Models\Subscriber;
+use App\Models\Testimonial;
+use App\Models\Vendor;
+
 /*
 |--------------------------------------------------------------------------
 | Admin panel resources
@@ -30,7 +54,7 @@ return [
     'resources' => [
 
         'products' => [
-            'model' => App\Models\Product::class,
+            'model' => Product::class,
             'title' => 'Products', 'singular' => 'Product', 'icon' => 'bag',
             'search' => ['name', 'sku', 'brand', 'short_description'],
             'filter' => 'category_id',
@@ -51,14 +75,18 @@ return [
             'fields' => [
                 'name' => ['type' => 'text', 'label' => 'Product name', 'rules' => 'required|max:200'],
                 'slug' => ['type' => 'slug', 'label' => 'URL slug', 'source' => 'name'],
-                'category_id' => ['type' => 'belongs', 'label' => 'Category', 'model' => App\Models\Category::class, 'display' => 'name', 'scope' => ['parent_id', null], 'rules' => 'nullable|exists:categories,id', 'col' => 6],
-                'subcategory_id' => ['type' => 'belongs', 'label' => 'Sub-category', 'model' => App\Models\Category::class, 'display' => 'name', 'scope' => ['parent_id', '!null'], 'group_by' => 'parent', 'rules' => 'nullable|exists:categories,id', 'col' => 6, 'help' => 'Picking a sub-category also sets its main category.'],
-                'brand_id' => ['type' => 'belongs', 'label' => 'Brand', 'model' => App\Models\Brand::class, 'display' => 'name', 'rules' => 'nullable|exists:brands,id', 'col' => 4],
+                'category_id' => ['type' => 'belongs', 'label' => 'Category', 'model' => Category::class, 'display' => 'name', 'scope' => ['parent_id', null], 'rules' => 'nullable|exists:categories,id', 'col' => 6],
+                'subcategory_id' => ['type' => 'belongs', 'label' => 'Sub-category', 'model' => Category::class, 'display' => 'name', 'scope' => ['parent_id', '!null'], 'group_by' => 'parent', 'rules' => 'nullable|exists:categories,id', 'col' => 6, 'help' => 'Picking a sub-category also sets its main category.'],
+                'brand_id' => ['type' => 'belongs', 'label' => 'Brand', 'model' => Brand::class, 'display' => 'name', 'rules' => 'nullable|exists:brands,id', 'col' => 4],
                 'sku' => ['type' => 'text', 'label' => 'SKU / product code', 'col' => 4],
                 'unit' => ['type' => 'text', 'label' => 'Size', 'col' => 4, 'help' => 'For example 150ml, 50g, 10 sheets.'],
                 'price' => ['type' => 'money', 'label' => 'Regular price', 'rules' => 'required|numeric|min:0', 'col' => 4],
                 'sale_price' => ['type' => 'money', 'label' => 'Offer price', 'rules' => 'nullable|numeric|min:0|lt:price', 'col' => 4, 'help' => 'Leave empty when not on offer.'],
                 'stock' => ['type' => 'number', 'label' => 'Stock quantity', 'default' => 0, 'rules' => 'nullable|integer|min:0', 'col' => 4],
+                'wholesale_price' => ['type' => 'money', 'label' => 'Wholesale price', 'rules' => 'nullable|numeric|min:0|lt:price|required_with:wholesale_min', 'col' => 6, 'help' => 'Shown only to approved wholesale accounts, in their dashboard.'],
+                'wholesale_min' => ['type' => 'number', 'label' => 'Wholesale minimum quantity', 'rules' => 'nullable|integer|min:2|required_with:wholesale_price', 'col' => 6],
+                'vendor_id' => ['type' => 'belongs', 'label' => 'Vendor', 'model' => Vendor::class, 'display' => 'shop_name', 'rules' => 'nullable|exists:vendors,id', 'col' => 6, 'help' => 'Empty for CareMi stock.'],
+                'is_approved' => ['type' => 'toggle', 'label' => 'Approved for the shop', 'default' => true, 'col' => 6, 'help' => 'Vendor products stay hidden until this is on.'],
                 'texture' => ['type' => 'text', 'label' => 'Texture', 'col' => 6, 'help' => 'For example Watery, Gel cream, Rich cream.'],
                 'origin' => ['type' => 'text', 'label' => 'Made in', 'col' => 6, 'default' => 'South Korea'],
                 'variants' => ['type' => 'list', 'label' => 'Size options', 'rows' => 3, 'help' => 'Optional. One per line as size|price|offer price, for example: 150ml|1890|1690 then 300ml|3200|2890. The first option sets the price shown on cards.'],
@@ -70,9 +98,9 @@ return [
                 'key_ingredients' => ['type' => 'textarea', 'label' => 'Key ingredients', 'rows' => 4, 'help' => 'One per line as Name: what it does, for example Heartleaf extract 77%: calms redness.'],
                 'full_ingredients' => ['type' => 'textarea', 'label' => 'Full ingredient list (INCI)', 'rows' => 4],
                 'specifications' => ['type' => 'keyvalue', 'label' => 'Specifications', 'help' => 'Anything else worth listing: shelf life, PAO, certifications.'],
-                'skin_types' => ['type' => 'checks', 'label' => 'Suits skin types', 'options' => App\Models\Product::SKIN_TYPES, 'group' => 'Skin match'],
-                'concerns' => ['type' => 'many', 'label' => 'Skin concerns', 'relation' => 'concerns', 'model' => App\Models\Concern::class, 'display' => 'name', 'group' => 'Skin match'],
-                'ingredients' => ['type' => 'many', 'label' => 'Ingredient pages', 'relation' => 'ingredients', 'model' => App\Models\Ingredient::class, 'display' => 'name', 'group' => 'Skin match'],
+                'skin_types' => ['type' => 'checks', 'label' => 'Suits skin types', 'options' => Product::SKIN_TYPES, 'group' => 'Skin match'],
+                'concerns' => ['type' => 'many', 'label' => 'Skin concerns', 'relation' => 'concerns', 'model' => Concern::class, 'display' => 'name', 'group' => 'Skin match'],
+                'ingredients' => ['type' => 'many', 'label' => 'Ingredient pages', 'relation' => 'ingredients', 'model' => Ingredient::class, 'display' => 'name', 'group' => 'Skin match'],
                 'image' => ['type' => 'image', 'label' => 'Main image', 'group' => 'Media', 'rules' => 'required_without:id', 'help' => 'Required. Square image, at least 1000 x 1000 px, light background.'],
                 'hover_image' => ['type' => 'image', 'label' => 'Hover image', 'group' => 'Media', 'help' => 'Optional. Shown when the shopper hovers a product card.'],
                 'gallery' => ['type' => 'gallery', 'label' => 'Gallery images', 'group' => 'Media'],
@@ -86,7 +114,7 @@ return [
         ],
 
         'categories' => [
-            'model' => App\Models\Category::class,
+            'model' => Category::class,
             'title' => 'Categories', 'singular' => 'Category', 'icon' => 'layers',
             'search' => ['name'],
             'filter' => 'parent_id',
@@ -103,7 +131,7 @@ return [
             'fields' => [
                 'name' => ['type' => 'text', 'label' => 'Category name', 'rules' => 'required|max:120'],
                 'slug' => ['type' => 'slug', 'label' => 'URL slug', 'source' => 'name'],
-                'parent_id' => ['type' => 'belongs', 'label' => 'Parent category', 'model' => App\Models\Category::class, 'display' => 'name', 'scope' => ['parent_id', null], 'self' => true, 'rules' => 'nullable|exists:categories,id', 'help' => 'Leave empty for a main category. Pick one to make this a sub-category.'],
+                'parent_id' => ['type' => 'belongs', 'label' => 'Parent category', 'model' => Category::class, 'display' => 'name', 'scope' => ['parent_id', null], 'self' => true, 'rules' => 'nullable|exists:categories,id', 'help' => 'Leave empty for a main category. Pick one to make this a sub-category.'],
                 'icon' => ['type' => 'icon', 'label' => 'Menu icon', 'help' => 'Shown in the category menu.'],
                 'tagline' => ['type' => 'text', 'label' => 'Tagline', 'help' => 'Short line shown on the category banner.'],
                 'description' => ['type' => 'textarea', 'label' => 'Description', 'rows' => 4],
@@ -116,7 +144,7 @@ return [
         ],
 
         'brands' => [
-            'model' => App\Models\Brand::class,
+            'model' => Brand::class,
             'title' => 'Brands', 'singular' => 'Brand', 'icon' => 'award',
             'search' => ['name', 'country'],
             'order' => ['sort_order', 'asc'],
@@ -144,7 +172,7 @@ return [
         ],
 
         'concerns' => [
-            'model' => App\Models\Concern::class,
+            'model' => Concern::class,
             'title' => 'Skin concerns', 'singular' => 'Skin concern', 'icon' => 'target',
             'search' => ['name'],
             'order' => ['sort_order', 'asc'],
@@ -168,7 +196,7 @@ return [
         ],
 
         'ingredients' => [
-            'model' => App\Models\Ingredient::class,
+            'model' => Ingredient::class,
             'title' => 'Ingredients', 'singular' => 'Ingredient', 'icon' => 'leaf',
             'search' => ['name'],
             'order' => ['sort_order', 'asc'],
@@ -193,10 +221,10 @@ return [
         ],
 
         'reels' => [
-            'model' => App\Models\Reel::class,
+            'model' => Reel::class,
             'title' => 'Beauty Reels', 'singular' => 'Reel', 'icon' => 'play',
             'search' => ['title', 'caption'],
-            'filter_select' => ['tag', App\Models\Reel::TAGS],
+            'filter_select' => ['tag', Reel::TAGS],
             'order' => ['sort_order', 'asc'],
             'columns' => [
                 'poster' => ['type' => 'image'],
@@ -209,8 +237,8 @@ return [
             'fields' => [
                 'title' => ['type' => 'text', 'label' => 'Title', 'rules' => 'required|max:120', 'help' => 'Shown on the card, for example Calm, hydrate, refresh.'],
                 'caption' => ['type' => 'text', 'label' => 'Caption', 'help' => 'One short line for screen readers and the full screen player.'],
-                'tag' => ['type' => 'select', 'label' => 'Tag', 'options' => App\Models\Reel::TAGS, 'default' => 'routine', 'col' => 6],
-                'product_id' => ['type' => 'belongs', 'label' => 'Shop this product', 'model' => App\Models\Product::class, 'display' => 'name', 'rules' => 'nullable|exists:products,id', 'col' => 6],
+                'tag' => ['type' => 'select', 'label' => 'Tag', 'options' => Reel::TAGS, 'default' => 'routine', 'col' => 6],
+                'product_id' => ['type' => 'belongs', 'label' => 'Shop this product', 'model' => Product::class, 'display' => 'name', 'rules' => 'nullable|exists:products,id', 'col' => 6],
                 'video' => ['type' => 'video', 'label' => 'Video (MP4, vertical 9:16)', 'group' => 'Media', 'help' => 'Up to 40 MB. Keep it 15 to 45 seconds and export at 720 x 1280 so it loads fast on mobile data.'],
                 'poster' => ['type' => 'image', 'label' => 'Cover image', 'group' => 'Media', 'rules' => 'required_without:id', 'help' => 'Shown before the video plays, 720 x 1280 px.'],
                 'is_active' => ['type' => 'toggle', 'label' => 'Published', 'default' => true, 'group' => 'Status'],
@@ -219,10 +247,10 @@ return [
         ],
 
         'articles' => [
-            'model' => App\Models\Article::class,
+            'model' => Article::class,
             'title' => 'Beauty Journal', 'singular' => 'Article', 'icon' => 'book',
             'search' => ['title', 'excerpt'],
-            'filter_select' => ['category', App\Models\Article::CATEGORIES],
+            'filter_select' => ['category', Article::CATEGORIES],
             'order' => ['published_at', 'desc'],
             'view_url' => 'journal.show',
             'columns' => [
@@ -236,11 +264,11 @@ return [
             'fields' => [
                 'title' => ['type' => 'text', 'label' => 'Title', 'rules' => 'required|max:180'],
                 'slug' => ['type' => 'slug', 'label' => 'URL slug', 'source' => 'title'],
-                'category' => ['type' => 'select', 'label' => 'Category', 'options' => App\Models\Article::CATEGORIES, 'default' => 'routine', 'col' => 6],
+                'category' => ['type' => 'select', 'label' => 'Category', 'options' => Article::CATEGORIES, 'default' => 'routine', 'col' => 6],
                 'author' => ['type' => 'text', 'label' => 'Written by', 'col' => 6, 'default' => 'CareMi Team'],
                 'excerpt' => ['type' => 'textarea', 'label' => 'Summary', 'rows' => 3, 'rules' => 'nullable|max:400'],
                 'body' => ['type' => 'richtext', 'label' => 'Article'],
-                'products' => ['type' => 'many', 'label' => 'Products mentioned', 'relation' => 'products', 'model' => App\Models\Product::class, 'display' => 'name', 'help' => 'Shown as a shop row under the article.'],
+                'products' => ['type' => 'many', 'label' => 'Products mentioned', 'relation' => 'products', 'model' => Product::class, 'display' => 'name', 'help' => 'Shown as a shop row under the article.'],
                 'image' => ['type' => 'image', 'label' => 'Cover photo', 'group' => 'Media', 'help' => '1200 x 800 px.'],
                 'read_minutes' => ['type' => 'number', 'label' => 'Minutes to read', 'default' => 4, 'group' => 'Status', 'col' => 6],
                 'published_at' => ['type' => 'datetime', 'label' => 'Publish date', 'group' => 'Status', 'col' => 6, 'help' => 'A future date schedules the article.'],
@@ -250,7 +278,7 @@ return [
         ],
 
         'coupons' => [
-            'model' => App\Models\Coupon::class,
+            'model' => Coupon::class,
             'title' => 'Coupons', 'singular' => 'Coupon', 'icon' => 'tag',
             'search' => ['code'],
             'order' => ['id', 'desc'],
@@ -276,7 +304,7 @@ return [
         ],
 
         'sliders' => [
-            'model' => App\Models\Slider::class,
+            'model' => Slider::class,
             'title' => 'Hero slides', 'singular' => 'Slide', 'icon' => 'image',
             'search' => ['title'],
             'order' => ['sort_order', 'asc'],
@@ -298,10 +326,10 @@ return [
         ],
 
         'home-sections' => [
-            'model' => App\Models\HomeSection::class,
+            'model' => HomeSection::class,
             'title' => 'Home product sections', 'singular' => 'Home section', 'icon' => 'grid',
             'search' => ['title'],
-            'filter_select' => ['source', App\Models\HomeSection::SOURCES],
+            'filter_select' => ['source', HomeSection::SOURCES],
             'order' => ['sort_order', 'asc'],
             'columns' => [
                 'title' => ['label' => 'Heading'],
@@ -315,22 +343,22 @@ return [
             'fields' => [
                 'title' => ['type' => 'text', 'label' => 'Heading', 'rules' => 'required|max:120', 'help' => 'For example: Best of COSRX, or Sunscreens for summer.'],
                 'subtitle' => ['type' => 'text', 'label' => 'Short line under the heading', 'rules' => 'nullable|max:200'],
-                'source' => ['type' => 'select', 'label' => 'Which products', 'options' => App\Models\HomeSection::SOURCES, 'default' => 'brand', 'rules' => 'required|in:'.implode(',', array_keys(App\Models\HomeSection::SOURCES))],
-                'brand_id' => ['type' => 'belongs', 'label' => 'Brand', 'model' => App\Models\Brand::class, 'display' => 'name', 'rules' => 'nullable|required_if:source,brand|exists:brands,id', 'show_when' => ['source', ['brand']]],
-                'category_id' => ['type' => 'belongs', 'label' => 'Category', 'model' => App\Models\Category::class, 'display' => 'name', 'rules' => 'nullable|required_if:source,category|exists:categories,id', 'show_when' => ['source', ['category']]],
-                'concern_id' => ['type' => 'belongs', 'label' => 'Skin concern', 'model' => App\Models\Concern::class, 'display' => 'name', 'rules' => 'nullable|required_if:source,concern|exists:concerns,id', 'show_when' => ['source', ['concern']]],
-                'products' => ['type' => 'many', 'label' => 'Pick the products', 'relation' => 'products', 'model' => App\Models\Product::class, 'display' => 'name', 'show_when' => ['source', ['products']], 'help' => 'Type in the box to find a product, then tick it.'],
-                'sort' => ['type' => 'select', 'label' => 'Order of products', 'options' => App\Models\HomeSection::SORTS, 'default' => 'featured', 'col' => 6],
+                'source' => ['type' => 'select', 'label' => 'Which products', 'options' => HomeSection::SOURCES, 'default' => 'brand', 'rules' => 'required|in:'.implode(',', array_keys(HomeSection::SOURCES))],
+                'brand_id' => ['type' => 'belongs', 'label' => 'Brand', 'model' => Brand::class, 'display' => 'name', 'rules' => 'nullable|required_if:source,brand|exists:brands,id', 'show_when' => ['source', ['brand']]],
+                'category_id' => ['type' => 'belongs', 'label' => 'Category', 'model' => Category::class, 'display' => 'name', 'rules' => 'nullable|required_if:source,category|exists:categories,id', 'show_when' => ['source', ['category']]],
+                'concern_id' => ['type' => 'belongs', 'label' => 'Skin concern', 'model' => Concern::class, 'display' => 'name', 'rules' => 'nullable|required_if:source,concern|exists:concerns,id', 'show_when' => ['source', ['concern']]],
+                'products' => ['type' => 'many', 'label' => 'Pick the products', 'relation' => 'products', 'model' => Product::class, 'display' => 'name', 'show_when' => ['source', ['products']], 'help' => 'Type in the box to find a product, then tick it.'],
+                'sort' => ['type' => 'select', 'label' => 'Order of products', 'options' => HomeSection::SORTS, 'default' => 'featured', 'col' => 6],
                 'limit' => ['type' => 'number', 'label' => 'How many products', 'default' => 10, 'rules' => 'nullable|integer|min:1|max:24', 'col' => 6, 'help' => '1 to 24.'],
                 'button_text' => ['type' => 'text', 'label' => 'View all link text', 'help' => 'Optional. For example: View all COSRX. Empty shows "View All".'],
-                'position' => ['type' => 'select', 'label' => 'Where on the home page', 'options' => App\Models\HomeSection::POSITIONS, 'default' => 'after_best', 'group' => 'Status'],
+                'position' => ['type' => 'select', 'label' => 'Where on the home page', 'options' => HomeSection::POSITIONS, 'default' => 'after_best', 'group' => 'Status'],
                 'is_active' => $active + ['group' => 'Status'],
                 'sort_order' => $order + ['group' => 'Status', 'help' => 'When several sections share a place, lower numbers come first.'],
             ],
         ],
 
         'looks' => [
-            'model' => App\Models\Look::class,
+            'model' => Look::class,
             'title' => 'Shop the look', 'singular' => 'Look', 'icon' => 'image',
             'search' => ['title'],
             'order' => ['sort_order', 'asc'],
@@ -351,10 +379,10 @@ return [
         ],
 
         'banners' => [
-            'model' => App\Models\Banner::class,
+            'model' => Banner::class,
             'title' => 'Promo banners', 'singular' => 'Banner', 'icon' => 'tag',
             'search' => ['title'],
-            'filter_select' => ['position', App\Models\Banner::POSITIONS],
+            'filter_select' => ['position', Banner::POSITIONS],
             'order' => ['sort_order', 'asc'],
             'columns' => [
                 'image' => ['type' => 'image'],
@@ -364,7 +392,7 @@ return [
                 'is_active' => ['label' => 'Active', 'type' => 'toggle'],
             ],
             'fields' => [
-                'position' => ['type' => 'select', 'label' => 'Where it shows', 'options' => App\Models\Banner::POSITIONS, 'default' => 'hero'],
+                'position' => ['type' => 'select', 'label' => 'Where it shows', 'options' => Banner::POSITIONS, 'default' => 'hero'],
                 'image' => ['type' => 'image', 'label' => 'Banner image', 'rules' => 'required_without:id', 'help' => 'Finished artwork with its own text. Beside the slider (only the first one shows, tall): 800 x 656 px. Mid page and shop: 1600 x 560 px.'],
                 'title' => ['type' => 'text', 'label' => 'Name', 'rules' => 'required|max:120', 'help' => 'For your reference and screen readers.'],
                 'url' => ['type' => 'text', 'label' => 'Link when tapped', 'help' => 'For example /collections/fish-meat'],
@@ -374,7 +402,7 @@ return [
         ],
 
         'testimonials' => [
-            'model' => App\Models\Testimonial::class,
+            'model' => Testimonial::class,
             'title' => 'Reviews', 'singular' => 'Review', 'icon' => 'star',
             'search' => ['name', 'quote'],
             'order' => ['sort_order', 'asc'],
@@ -397,7 +425,7 @@ return [
         ],
 
         'pages' => [
-            'model' => App\Models\Page::class,
+            'model' => Page::class,
             'title' => 'Pages', 'singular' => 'Page', 'icon' => 'file-text',
             'search' => ['title', 'content'],
             'order' => ['title', 'asc'],
@@ -418,8 +446,28 @@ return [
             ] + $seo,
         ],
 
+        'chat-answers' => [
+            'model' => ChatAnswer::class,
+            'title' => 'Chat quick answers', 'singular' => 'quick answer', 'icon' => 'sparkle',
+            'search' => ['question', 'answer'],
+            'order' => ['hits', 'desc'],
+            'columns' => [
+                'question' => ['label' => 'Question'],
+                'language' => ['label' => 'Language'],
+                'source' => ['label' => 'Source'],
+                'hits' => ['label' => 'Used'],
+                'is_active' => ['label' => 'Active', 'type' => 'toggle'],
+            ],
+            'fields' => [
+                'question' => ['type' => 'text', 'label' => 'Shopper question', 'rules' => 'required|max:240', 'help' => 'Spelling, punctuation and words like "please" or "apu" are ignored when matching.'],
+                'language' => ['type' => 'select', 'label' => 'Language', 'options' => ChatAnswer::LANGUAGES, 'default' => 'en', 'col' => 6],
+                'answer' => ['type' => 'textarea', 'label' => 'Answer', 'rules' => 'required|max:2000', 'rows' => 5, 'help' => 'Placeholders: {inside_fee} {outside_fee} {free_note} {delivery_time} {hotline} {whatsapp} {email} {hours} {payments} {cod} {track_url} {stores_url} {offers_url} {returns_url}. Product answers also use {products} for the live list.'],
+                'is_active' => $active + ['group' => 'Status'],
+            ],
+        ],
+
         'faqs' => [
-            'model' => App\Models\Faq::class,
+            'model' => Faq::class,
             'title' => 'FAQs', 'singular' => 'FAQ', 'icon' => 'headset',
             'search' => ['question', 'answer'],
             'order' => ['sort_order', 'asc'],
@@ -437,7 +485,7 @@ return [
         ],
 
         'subscribers' => [
-            'model' => App\Models\Subscriber::class,
+            'model' => Subscriber::class,
             'title' => 'Subscribers', 'singular' => 'Subscriber', 'icon' => 'mail',
             'search' => ['email'],
             'order' => ['id', 'desc'],
@@ -454,7 +502,7 @@ return [
         ],
 
         'customers' => [
-            'model' => App\Models\Customer::class,
+            'model' => Customer::class,
             'title' => 'Customer accounts', 'singular' => 'Customer', 'icon' => 'users',
             'row_link' => ['admin.customers.history', 'Customer history', 'activity'],
             'search' => ['name', 'phone', 'email'],
@@ -480,7 +528,7 @@ return [
         ],
 
         'reviews' => [
-            'model' => App\Models\Review::class,
+            'model' => Review::class,
             'title' => 'Product reviews', 'singular' => 'Review', 'icon' => 'star',
             'search' => ['name', 'comment', 'phone'],
             'filter_select' => ['is_approved', ['0' => 'Waiting', '1' => 'Approved']],
@@ -494,7 +542,7 @@ return [
                 'is_approved' => ['label' => 'Approved', 'type' => 'toggle'],
             ],
             'fields' => [
-                'product_id' => ['type' => 'belongs', 'label' => 'Product', 'model' => App\Models\Product::class, 'display' => 'name', 'rules' => 'required|exists:products,id'],
+                'product_id' => ['type' => 'belongs', 'label' => 'Product', 'model' => Product::class, 'display' => 'name', 'rules' => 'required|exists:products,id'],
                 'name' => ['type' => 'text', 'label' => 'Customer name', 'rules' => 'required|max:80', 'col' => 6],
                 'phone' => ['type' => 'text', 'label' => 'Phone', 'col' => 6],
                 'rating' => ['type' => 'select', 'label' => 'Rating', 'options' => [5 => '5 stars', 4 => '4 stars', 3 => '3 stars', 2 => '2 stars', 1 => '1 star'], 'default' => 5],
@@ -504,7 +552,7 @@ return [
         ],
 
         'stock-alerts' => [
-            'model' => App\Models\StockAlert::class,
+            'model' => StockAlert::class,
             'title' => 'Restock alerts', 'singular' => 'Restock alert', 'icon' => 'clock',
             'search' => ['contact'],
             'filter' => 'product_id',
@@ -517,17 +565,17 @@ return [
                 'is_notified' => ['label' => 'Notified', 'type' => 'toggle'],
             ],
             'fields' => [
-                'product_id' => ['type' => 'belongs', 'label' => 'Product', 'model' => App\Models\Product::class, 'display' => 'name', 'rules' => 'required|exists:products,id'],
+                'product_id' => ['type' => 'belongs', 'label' => 'Product', 'model' => Product::class, 'display' => 'name', 'rules' => 'required|exists:products,id'],
                 'contact' => ['type' => 'text', 'label' => 'Phone or email', 'rules' => 'required|max:120'],
                 'is_notified' => ['type' => 'toggle', 'label' => 'Customer notified', 'default' => false],
             ],
         ],
 
         'return-requests' => [
-            'model' => App\Models\ReturnRequest::class,
+            'model' => ReturnRequest::class,
             'title' => 'Returns and exchanges', 'singular' => 'Request', 'icon' => 'refresh',
             'search' => ['order_number', 'name', 'phone'],
-            'filter_select' => ['status', App\Models\ReturnRequest::STATUSES],
+            'filter_select' => ['status', ReturnRequest::STATUSES],
             'order' => ['id', 'desc'],
             'columns' => [
                 'order_number' => ['label' => 'Order', 'type' => 'code'],
@@ -545,13 +593,13 @@ return [
                 'type' => ['type' => 'select', 'label' => 'Type', 'options' => ['exchange' => 'Exchange', 'return' => 'Return'], 'col' => 6],
                 'reason' => ['type' => 'text', 'label' => 'Reason', 'rules' => 'required|max:200'],
                 'details' => ['type' => 'textarea', 'label' => 'Customer details', 'rows' => 4],
-                'status' => ['type' => 'select', 'label' => 'Status', 'options' => App\Models\ReturnRequest::STATUSES, 'default' => 'new', 'group' => 'Handling'],
+                'status' => ['type' => 'select', 'label' => 'Status', 'options' => ReturnRequest::STATUSES, 'default' => 'new', 'group' => 'Handling'],
                 'admin_note' => ['type' => 'textarea', 'label' => 'Private note', 'rows' => 4, 'group' => 'Handling'],
             ],
         ],
 
         'store-locations' => [
-            'model' => App\Models\StoreLocation::class,
+            'model' => StoreLocation::class,
             'title' => 'Store locations', 'singular' => 'Store', 'icon' => 'map-pin',
             'search' => ['name', 'address'],
             'order' => ['sort_order', 'asc'],
