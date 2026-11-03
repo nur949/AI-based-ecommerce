@@ -1,6 +1,7 @@
 @extends('site.account.auth')
 @section('title', 'Wholesale account')
 @section('robots', 'index, follow')
+@section('description', 'Wholesale Korean skincare for salons, pharmacies and shops in Bangladesh. Open a business account at '.setting('site_name', 'Shohojkena').' for trade prices on authentic K-beauty.')
 
 @section('panel')
     <p class="hero-kicker">Wholesale</p>

@@ -75,7 +75,7 @@ class PlaceOrder
             ]);
 
             // Commission is taken from each vendor line at the vendor's rate; order-level discounts
-            // and delivery belong to CareMi, so they do not change what the vendor earns.
+            // and delivery belong to Shohojkena, so they do not change what the vendor earns.
             $vendors = Vendor::whereIn('id', $products->pluck('vendor_id')->filter()->unique())->get()->keyBy('id');
             $parts = [];
             foreach ($totals['lines'] as $line) {

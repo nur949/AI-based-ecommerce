@@ -11,7 +11,7 @@ use App\Models\Product;
 use App\Models\SecurityEvent;
 use App\Models\Setting;
 use App\Services\Ai\GeminiClient;
-use App\Services\Ai\SalesAgent;
+use App\Services\Ai\ReplyCards;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Cache;
@@ -239,6 +239,26 @@ class AiSalesChatTest extends TestCase
         $this->assertSame(1, ChatAnswer::count());
     }
 
+    public function test_the_chat_and_its_product_cards_come_back_after_the_session_ends(): void
+    {
+        $this->geminiSays(
+            [['functionCall' => ['name' => 'search_products', 'args' => ['query' => 'toner']]]],
+            [['text' => 'Try the **Heartleaf 77% Soothing Toner**.']],
+        );
+        $first = $this->postJson(route('chat.message'), ['message' => 'I need a toner'])->assertOk();
+        $cookie = $first->getCookie('caremi_chat');
+        $this->assertNotNull($cookie, 'The chat is remembered in a cookie.');
+
+        // New session (browser closed), same cookie: history and cards are back, with today's price.
+        $this->toner->update(['sale_price' => 2200]);
+        $this->flushSession();
+        $this->withCredentials()->withCookie('caremi_chat', $cookie->getValue())->getJson(route('chat.history'))
+            ->assertOk()
+            ->assertJsonPath('messages.0.text', 'I need a toner')
+            ->assertJsonPath('messages.1.text', 'Try the **Heartleaf 77% Soothing Toner**.')
+            ->assertJsonPath('messages.1.cards.0.items.0.price', money(2200));
+    }
+
     public function test_product_cards_show_only_the_products_the_reply_names(): void
     {
         $serum = Product::create([
@@ -250,11 +270,25 @@ class AiSalesChatTest extends TestCase
             ['id' => $serum->id, 'name' => $serum->name, 'price' => money(2190)],
         ]], ['type' => 'cart', 'lines' => []]];
 
-        $picked = SalesAgent::focusCards($cards, 'For calm skin try the **Centella Ampoule** from SKIN1004.');
-        $this->assertSame([$serum->id], array_column($picked[0]['items'], 'id'));
-        $this->assertSame('cart', $picked[1]['type']);
+        $cleanser = Product::create([
+            'name' => 'Heartleaf Pore Control Cleansing Oil', 'slug' => 'heartleaf-oil', 'brand' => 'Anua',
+            'category_id' => $this->toner->category_id, 'price' => 2450, 'stock' => 5, 'is_active' => true,
+        ]);
+        $cards[0]['items'][] = ['id' => $cleanser->id, 'name' => $cleanser->name, 'brand' => 'Anua', 'price' => money(2450)];
+
+        // Reason lines move into the cards; a look-alike product (same "Heartleaf" word) is not picked.
+        $answer = ReplyCards::build($cards, "Apnar skin er jonno:\n- **Anua Heartleaf 77% Soothing Toner** - calms redness\n- **Centella Ampoule** - repairs the barrier\nKono ta cart e add korbo?");
+        $this->assertSame("Apnar skin er jonno:\nKono ta cart e add korbo?", $answer['reply']);
+        $this->assertSame([$this->toner->id, $serum->id], array_column($answer['cards'][0]['items'], 'id'));
+        $this->assertSame('calms redness', $answer['cards'][0]['items'][0]['note']);
+        $this->assertSame('cart', $answer['cards'][1]['type']);
+
+        // Named in passing: the card shows and the sentence stays.
+        $inline = ReplyCards::build($cards, 'For calm skin try the **Centella Ampoule** from SKIN1004.');
+        $this->assertSame([$serum->id], array_column($inline['cards'][0]['items'], 'id'));
+        $this->assertSame('For calm skin try the **Centella Ampoule** from SKIN1004.', $inline['reply']);
 
         // Nothing named: the top results still show, at most three.
-        $this->assertCount(2, SalesAgent::focusCards($cards, 'Here are a few options.')[0]['items']);
+        $this->assertCount(3, ReplyCards::build($cards, 'Here are a few options.')['cards'][0]['items']);
     }
 }

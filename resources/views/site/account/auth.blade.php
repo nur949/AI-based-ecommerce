@@ -14,7 +14,7 @@
                 @hasSection('panel')
                     @yield('panel')
                 @else
-                    <p class="hero-kicker">{{ setting('site_name', 'CareMi') }} account</p>
+                    <p class="hero-kicker">{{ setting('site_name', 'Shohojkena') }} account</p>
                     <h2>Your routine, your orders, in one place.</h2>
                     <ul>
                         <li>{!! icon('receipt') !!} Every order and its delivery status</li>

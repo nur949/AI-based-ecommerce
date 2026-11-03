@@ -100,7 +100,7 @@ return [
         'fields' => [
             'sms_provider' => ['type' => 'select', 'label' => 'Gateway', 'options' => Sms::PROVIDERS, 'default' => 'bulksmsbd'],
             'sms_api_key' => ['type' => 'secret', 'label' => 'API key', 'help' => 'BulkSMSBD: from your bulksmsbd.net panel.'],
-            'sms_sender_id' => ['type' => 'text', 'label' => 'Sender ID', 'help' => 'The approved sender name or number, for example CareMi.'],
+            'sms_sender_id' => ['type' => 'text', 'label' => 'Sender ID', 'help' => 'The approved sender name or number, for example Shohojkena.'],
             'sms_custom_url' => ['type' => 'secret', 'label' => 'Custom gateway URL', 'help' => 'Only for "Other gateway". A GET URL with {number} and {message}, for example https://api.example.com/send?key=XXXX&to={number}&text={message}'],
         ],
     ],
@@ -131,11 +131,11 @@ return [
                 'wholesale_intro' => ['type' => 'textarea', 'label' => 'Wholesale page text', 'rows' => 4, 'default' => 'Buying for a salon, pharmacy or shop? Open a wholesale account to see trade prices on every product that offers them. We check every application, usually within one working day.'],
             ]],
             'vendors' => ['label' => 'Vendors', 'fields' => [
-                'vendors_enabled' => ['type' => 'toggle', 'label' => 'Let other sellers apply to sell on CareMi', 'default' => false],
+                'vendors_enabled' => ['type' => 'toggle', 'label' => 'Let other sellers apply to sell on Shohojkena', 'default' => false],
                 'vendor_commission' => ['type' => 'number', 'label' => 'Default commission (%)', 'default' => 10, 'help' => 'Taken from each vendor product sold. A vendor can have its own rate.'],
                 'vendor_min_payout' => ['type' => 'number', 'label' => 'Smallest payout a vendor can request (taka)', 'default' => 500],
                 'vendor_auto_approve_products' => ['type' => 'toggle', 'label' => 'Publish vendor products without review', 'default' => false],
-                'vendor_intro' => ['type' => 'textarea', 'label' => 'Sell on CareMi page text', 'rows' => 4, 'default' => 'Sell authentic Korean skincare to shoppers across Bangladesh. You list and stock your products, we handle the shop, payment and delivery, and pay out your earnings after each order is delivered.'],
+                'vendor_intro' => ['type' => 'textarea', 'label' => 'Sell on Shohojkena page text', 'rows' => 4, 'default' => 'Sell authentic Korean skincare to shoppers across Bangladesh. You list and stock your products, we handle the shop, payment and delivery, and pay out your earnings after each order is delivered.'],
             ]],
         ],
     ],
@@ -151,7 +151,7 @@ return [
                 'openai_api_key' => ['type' => 'secret', 'encrypt' => true, 'label' => 'OpenAI API key (optional, paid)', 'help' => 'From platform.openai.com. OpenAI API use needs paid credits; a ChatGPT subscription does not include it. Stored encrypted and never shown again.'],
                 'openai_model' => ['type' => 'text', 'label' => 'OpenAI model', 'default' => 'gpt-4.1-mini', 'help' => 'For example gpt-4.1-mini (fast, low cost) or gpt-4.1.'],
                 'ai_openai_fallback' => ['type' => 'toggle', 'label' => 'Use OpenAI when Gemini is out of free quota (costs money)', 'default' => false, 'help' => 'Off: shoppers are told the assistant reached its free limit and are given the hotline.'],
-                'ai_bot_name' => ['type' => 'text', 'label' => 'Assistant name', 'default' => 'Mi, CareMi beauty advisor'],
+                'ai_bot_name' => ['type' => 'text', 'label' => 'Assistant name', 'default' => 'Shohojkena beauty advisor'],
                 'ai_greeting' => ['type' => 'textarea', 'label' => 'First message', 'rows' => 2],
                 'ai_quick_replies' => ['type' => 'textarea', 'label' => 'Suggested questions', 'rows' => 4, 'help' => 'One per line, shown as tap-to-ask buttons.'],
                 'ai_instructions' => ['type' => 'textarea', 'label' => 'Extra instructions for the assistant', 'rows' => 4, 'help' => 'For example current offers to mention. The assistant still cannot change prices or skip the confirm step.'],
@@ -207,8 +207,12 @@ return [
     'home' => [
         'title' => 'Home page', 'icon' => 'home',
         'sections' => [
+            'decor' => ['label' => 'Butterflies and petals', 'fields' => [
+                'home_petals' => ['type' => 'toggle', 'label' => 'Show petals and leaves falling over the home page', 'default' => true],
+                'home_butterflies' => ['type' => 'toggle', 'label' => 'Show butterflies flying over the home page', 'default' => true, 'help' => 'Hidden automatically for visitors who turn off animations on their device.'],
+            ]],
             'features' => ['label' => 'Promise strip', 'fields' => [
-                'home_features_show' => ['type' => 'toggle', 'label' => 'Show section', 'default' => true],
+                'home_features_show' => ['type' => 'toggle', 'label' => 'Show section', 'default' => false],
                 'feature_1_title' => ['type' => 'text', 'label' => 'Item 1 title'],
                 'feature_1_text' => ['type' => 'text', 'label' => 'Item 1 text'],
                 'feature_2_title' => ['type' => 'text', 'label' => 'Item 2 title'],
@@ -278,6 +282,8 @@ return [
             'meta_title' => ['type' => 'text', 'label' => 'Default page title'],
             'meta_description' => ['type' => 'textarea', 'label' => 'Default description', 'rows' => 3],
             'og_image' => ['type' => 'image', 'label' => 'Social share image', 'help' => '1200 x 630 px.'],
+            'google_site_verification' => ['type' => 'text', 'label' => 'Google Search Console verification code', 'help' => 'Only the content value of the HTML tag Search Console gives you.'],
+            'bing_site_verification' => ['type' => 'text', 'label' => 'Bing Webmaster verification code'],
             'ga_id' => ['type' => 'text', 'label' => 'Google Analytics ID', 'help' => 'For example G-XXXXXXX.'],
             'fb_pixel_id' => ['type' => 'text', 'label' => 'Facebook Pixel ID'],
         ],

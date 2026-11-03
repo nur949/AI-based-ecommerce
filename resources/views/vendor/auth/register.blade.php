@@ -1,12 +1,12 @@
 @extends('vendor.layout')
-@section('title', 'Sell on '.setting('site_name', 'CareMi'))
+@section('title', 'Sell on '.setting('site_name', 'Shohojkena'))
 
 @section('content')
 <div class="row justify-content-center py-4">
     <div class="col-12 col-lg-10 col-xl-9">
         <div class="row g-4 align-items-start">
             <div class="col-md-5">
-                <h1 class="h1 mb-2">Sell on {{ setting('site_name', 'CareMi') }}</h1>
+                <h1 class="h1 mb-2">Sell on {{ setting('site_name', 'Shohojkena') }}</h1>
                 <p class="text-secondary">{{ setting('vendor_intro') }}</p>
                 <ol class="vendor-steps">
                     <li>Apply with your shop details</li>

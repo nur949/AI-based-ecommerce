@@ -6,16 +6,19 @@ use App\Actions\PlaceOrder;
 use App\Http\Middleware\DeviceIdMiddleware;
 use App\Models\BlockedEntry;
 use App\Models\ChatConversation;
+use App\Models\Product;
 use App\Services\Ai\AiModel;
 use App\Services\Ai\AiQuotaExceeded;
 use App\Services\Ai\QuickAnswers;
 use App\Services\Ai\SalesAgent;
+use App\Services\Ai\SalesTools;
 use App\Support\Cart;
 use App\Support\Security\OrderRiskGuard;
 use App\Support\Security\SecurityGuard;
 use App\Support\Security\ThreatDetector;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -25,19 +28,26 @@ class ChatController extends Controller
 {
     protected const MAX_MESSAGES = 80;
 
+    protected const COOKIE = 'caremi_chat';
+
     protected const DRAFT_MINUTES = 20;
 
     public function history(Request $request): JsonResponse
     {
         $conversation = $this->conversation($request, create: false);
         $messages = $conversation
-            ? $conversation->messages()->whereIn('role', ['user', 'model'])->latest('id')->take(30)->get(['role', 'content'])->reverse()->values()
+            ? $conversation->messages()->whereIn('role', ['user', 'model'])->reorder('id', 'desc')->take(40)->get(['role', 'content', 'payload'])->reverse()->values()
             : collect();
+        $products = Product::active()->whereIn('id', $messages->pluck('payload.products')->flatten()->filter()->unique()->all())->get()->keyBy('id');
 
         return response()->json([
             'enabled' => $this->enabled(),
-            'greeting' => setting('ai_greeting', 'Hi! I am Mi, your CareMi beauty advisor. Tell me about your skin or what you are looking for, and I will help you choose.'),
-            'messages' => $messages->map(fn ($m) => ['role' => $m->role === 'model' ? 'bot' : 'me', 'text' => $m->content])->all(),
+            'greeting' => setting('ai_greeting', 'Hi! I am your Shohojkena beauty advisor. Tell me about your skin or what you are looking for, and I will help you choose.'),
+            'messages' => $messages->map(function ($m) use ($products) {
+                $items = collect($m->payload['products'] ?? [])->map(fn ($id) => $products->get($id))->filter()->map(fn ($p) => SalesTools::productCard($p) + ['note' => $m->payload['notes'][$p->id] ?? null])->values()->all();
+
+                return ['role' => $m->role === 'model' ? 'bot' : 'me', 'text' => $m->content, 'cards' => $items ? [['type' => 'products', 'items' => $items]] : []];
+            })->all(),
         ]);
     }
 
@@ -70,7 +80,7 @@ class ChatController extends Controller
                 return $this->blocked();
             }
 
-            return $this->say('I can only help with CareMi products, orders and skincare. What are you shopping for today?');
+            return $this->say('I can only help with Shohojkena products, orders and skincare. What are you shopping for today?');
         }
 
         $conversation->messages()->create(['role' => 'user', 'content' => $text]);
@@ -94,7 +104,12 @@ class ChatController extends Controller
             return $this->blocked();
         }
 
-        $conversation->messages()->create(['role' => 'model', 'content' => $answer['reply']]);
+        // Only product ids are kept: the cards are redrawn with live prices when the chat reopens,
+        // and confirm cards (which carry an order token) are never stored.
+        $items = collect($answer['cards'])->where('type', 'products')->pluck('items')->flatten(1);
+        $productIds = $items->pluck('id')->filter()->unique()->values()->all();
+        $notes = $items->filter(fn ($i) => ! empty($i['note']))->mapWithKeys(fn ($i) => [$i['id'] => $i['note']])->all();
+        $conversation->messages()->create(['role' => 'model', 'content' => $answer['reply'], 'payload' => $productIds ? ['products' => $productIds, 'notes' => $notes] : null]);
         $conversation->update(['messages_count' => $conversation->messages_count + 2, 'last_message_at' => now()]);
 
         return response()->json(['reply' => $answer['reply'], 'cards' => $answer['cards'], 'cart_count' => Cart::count()]);
@@ -143,10 +158,23 @@ class ChatController extends Controller
 
     protected function conversation(Request $request, bool $create = true): ?ChatConversation
     {
-        $uuid = $request->session()->get('chat_conversation');
-        $conversation = $uuid ? ChatConversation::where('uuid', $uuid)->first() : null;
-        if ($conversation || ! $create) {
+        // The session, then a 30-day cookie, then the signed-in customer's latest chat, so the
+        // conversation survives page loads, closed browsers and new devices after sign in.
+        $uuid = $request->session()->get('chat_conversation') ?: $request->cookie(self::COOKIE);
+        $conversation = is_string($uuid) && Str::isUuid($uuid) ? ChatConversation::where('uuid', $uuid)->first() : null;
+        if (! $conversation && ($customer = $request->user('customer'))) {
+            $conversation = ChatConversation::where('customer_id', $customer->id)->where('last_message_at', '>=', now()->subDays(30))->latest('last_message_at')->first();
+        }
+        if ($conversation) {
+            if (! $conversation->customer_id && $request->user('customer')) {
+                $conversation->update(['customer_id' => $request->user('customer')->id]);
+            }
+            $this->remember($request, $conversation);
+
             return $conversation;
+        }
+        if (! $create) {
+            return null;
         }
 
         $conversation = ChatConversation::create([
@@ -157,9 +185,15 @@ class ChatController extends Controller
             'user_agent' => Str::limit((string) $request->userAgent(), 250, ''),
             'last_message_at' => now(),
         ]);
-        $request->session()->put('chat_conversation', $conversation->uuid);
+        $this->remember($request, $conversation);
 
         return $conversation;
+    }
+
+    protected function remember(Request $request, ChatConversation $conversation): void
+    {
+        $request->session()->put('chat_conversation', $conversation->uuid);
+        Cookie::queue(Cookie::make(self::COOKIE, $conversation->uuid, 60 * 24 * 30, null, null, null, true, false, 'lax'));
     }
 
     protected function enabled(): bool

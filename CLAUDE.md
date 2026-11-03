@@ -2,6 +2,8 @@
 
 Korean skincare (K-beauty) e-commerce for Bangladesh. Built 2026-10-26 from the Shahi Bazaar codebase (cart, checkout, coupons, couriers, call center, landing pages, RBAC Tabler admin unchanged); storefront, catalogue model and branding are new.
 Client resources: `C:\Users\Nur\Desktop\caremi` (developer brief PDF, agreement draft, homepage and admin mockups).
+Live since 2026-11-05 as **Shohojkena** on https://shohojkena.com (cPanel user shohojkena): app ~/shohojkena_app, public folder public_html/sk_site, MySQL `shohojkena_skshop`. Seller panel URL is /seller (the host blocks /vendor/* for the old app in public_html). Deploy: build with `composer install --no-dev`, upload over WebDAV, run a token runner placed in public_html/sk_site, delete it after. Never touch the other sites on that account (tanhabagfashionbd.com, mimiscosmeticscreation.com, shopnerhut.xyz) or caremi.marketleadbd.com.
+Footer credit on this project is "Developed by Nur." (user's choice, 2026-11-05), not the Fara IT team credit, on the site, landing pages, admin, admin login, seller panel and README.
 
 ## Run locally
 - Laravel 13, PHP 8.3, MySQL db `caremi`, port 8180: `php artisan serve --port=8180`.

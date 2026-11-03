@@ -32,7 +32,7 @@ class SalesTools
         $int = fn (string $d) => ['type' => 'INTEGER', 'description' => $d];
 
         return [
-            ['name' => 'search_products', 'description' => 'Search the CareMi catalogue. Use it before recommending or naming any product. Returns at most 6 products with live price and stock.',
+            ['name' => 'search_products', 'description' => 'Search the Shohojkena catalogue. Use it before recommending or naming any product. Returns at most 6 products with live price and stock.',
                 'parameters' => ['type' => 'OBJECT', 'properties' => [
                     'query' => $str('Words to search: product type, brand or ingredient, in English, for example "toner", "COSRX", "centella sunscreen".'),
                     'concern' => $str('Skin concern slug, one of: '.implode(', ', Concern::active()->pluck('slug')->all())),
@@ -117,7 +117,7 @@ class SalesTools
             $note = 'Nothing matched exactly; these are popular alternatives.';
         }
 
-        $this->cards[] = ['type' => 'products', 'items' => $products->map(fn ($p) => $this->card($p))->all()];
+        $this->cards[] = ['type' => 'products', 'items' => $products->map(fn ($p) => self::productCard($p))->all()];
 
         return ['products' => $products->map(fn ($p) => $this->summary($p))->all(), 'note' => $note ?? null];
     }
@@ -128,7 +128,7 @@ class SalesTools
         if (! $p) {
             throw new RuntimeException('That product is not available.');
         }
-        $this->cards[] = ['type' => 'products', 'items' => [$this->card($p)]];
+        $this->cards[] = ['type' => 'products', 'items' => [self::productCard($p)]];
 
         return $this->summary($p) + [
             'description' => Str::limit(strip_tags((string) ($p->short_description ?: $p->description)), 400),
@@ -338,7 +338,8 @@ class SalesTools
         ];
     }
 
-    protected function card(Product $p): array
+    /** Product card for the chat widget; also used to redraw saved replies with live prices. */
+    public static function productCard(Product $p): array
     {
         return [
             'id' => $p->id,

@@ -15,7 +15,7 @@
       <button type="button" class="seg-btn" data-pv="768px" title="Tablet">Tablet</button>
       <button type="button" class="seg-btn" data-pv="390px" title="Mobile">Mobile</button>
     </div>
-    <button type="submit" form="reset-form" class="btn btn-outline-secondary" onclick="return confirm('Go back to the original CareMi colours and fonts?')">{!! icon('refresh') !!} Reset</button>
+    <button type="submit" form="reset-form" class="btn btn-outline-secondary" onclick="return confirm('Go back to the original Shohojkena colours and fonts?')">{!! icon('refresh') !!} Reset</button>
     <button class="btn btn-primary">{!! icon('check') !!} Save Changes</button>
   </x-admin.head>
 
@@ -64,7 +64,7 @@
       <section class="dcard">
         <h2 class="dcard-title with-ico">{!! icon('image') !!} Logo &amp; Favicon</h2>
         <div class="logo-row">
-          <span class="logo-box">@if (logo_url())<img src="{{ logo_url() }}" alt="Logo">@else<b>{{ setting('site_name', 'CareMi') }}</b>@endif</span>
+          <span class="logo-box">@if (logo_url())<img src="{{ logo_url() }}" alt="Logo">@else<b>{{ setting('site_name', 'Shohojkena') }}</b>@endif</span>
           <span class="logo-box sm">@if (brand_favicon())<img src="{{ brand_favicon() }}" alt="Favicon">@endif</span>
           <a href="{{ route('admin.settings', 'general') }}" class="btn btn-outline-secondary btn-sm">Change logo &amp; favicon</a>
         </div>

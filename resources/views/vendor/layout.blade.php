@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <meta name="robots" content="noindex, nofollow">
-<title>@yield('title', 'Seller panel') | {{ setting('site_name', 'CareMi') }} Sellers</title>
-@if ($favicon = brand_favicon())<link rel="icon" type="image/png" href="{{ $favicon }}">@endif
+<title>@yield('title', 'Seller panel') | {{ setting('site_name', 'Shohojkena') }} Sellers</title>
+@if ($favicon = brand_favicon())<link rel="icon" href="{{ $favicon }}">@endif
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
@@ -32,7 +32,7 @@
         <span class="navbar-toggler-icon"></span>
       </button>
       <a href="{{ $seller?->isApproved() ? route('vendor.dashboard') : route('home') }}" class="navbar-brand me-3">
-        @if ($logo = brand_logo())<img src="{{ $logo }}" alt="{{ setting('site_name', 'CareMi') }}" height="32">@else{{ setting('site_name', 'CareMi') }}@endif
+        @if ($logo = brand_logo())<img src="{{ $logo }}" alt="{{ setting('site_name', 'Shohojkena') }}" height="32">@else{{ setting('site_name', 'Shohojkena') }}@endif
         <span class="vendor-bar-tag">Sellers</span>
       </a>
       @if ($seller)
@@ -70,7 +70,7 @@
         @yield('content')
       </div>
     </div>
-    <footer class="footer footer-transparent d-print-none"><div class="container-xl small text-secondary">Developed by Fara IT Fusion Ltd.</div></footer>
+    <footer class="footer footer-transparent d-print-none"><div class="container-xl small text-secondary">Developed by Nur.</div></footer>
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0/dist/js/tabler.min.js"></script>

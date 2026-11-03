@@ -1,5 +1,5 @@
 @php
-    $siteName = setting('site_name', 'CareMi');
+    $siteName = setting('site_name', 'Shohojkena');
     $product = $page->product;
     $favicon = brand_favicon();
     $hotline = setting('hotline') ?: setting('phone');
@@ -22,7 +22,7 @@
 @if ($page->sub_headline)<meta name="description" content="{{ \Illuminate\Support\Str::limit($page->sub_headline, 160) }}">@endif
 <meta property="og:title" content="{{ $page->headline ?: $page->title }}">
 @if ($product?->image)<meta property="og:image" content="{{ media($product->image) }}">@endif
-@if ($favicon)<link rel="icon" type="image/png" href="{{ $favicon }}">@endif
+@if ($favicon)<link rel="icon" href="{{ $favicon }}">@endif
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
@@ -212,7 +212,7 @@ label{display:block;font-weight:700;margin:0 0 6px;font-size:.92rem}
 </main>
 
 <footer class="foot">
-  &copy; {{ date('Y') }} {{ $siteName }}. Developed by <a href="https://faraitltd.com" target="_blank" rel="noopener">Fara IT Fusion Ltd.</a>
+  &copy; {{ date('Y') }} {{ $siteName }}. Developed by Nur.
 </footer>
 
 <div class="sticky">

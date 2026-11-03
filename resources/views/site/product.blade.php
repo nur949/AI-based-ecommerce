@@ -57,7 +57,7 @@
     }
 @endphp
 @section('title', $product->meta_title ?: ($product->brand ? $product->brand.' '.$product->name : $product->name))
-@section('description', $product->meta_description ?: $product->short_description)
+@section('description', $product->meta_description ?: trim(\Illuminate\Support\Str::limit(strip_tags((string) $product->short_description), 90).' '.($product->brand ? $product->brand.' ' : '').$product->name.' price in Bangladesh '.money($product->final_price).'. Authentic, cash on delivery.'))
 @section('og_image', media($product->image))
 @section('og_type', 'product')
 @section('body_class', 'page-product')
@@ -141,7 +141,7 @@
                             <li>
                                 <a href="{{ route('product', $sp->slug) }}" class="side-card">
                                     <span class="side-img">
-                                        @if ($sp->image)<img src="{{ media($sp->image) }}" alt="" loading="lazy" width="96" height="96">@endif
+                                        @if ($sp->image)<img src="{{ media($sp->image) }}" alt="{{ $sp->name }}" loading="lazy" width="96" height="96">@endif
                                         @if ($sp->on_sale)<span class="flag flag-sale">-{{ $sp->discount_percent }}%</span>@endif
                                     </span>
                                     <span class="side-info">
@@ -158,7 +158,7 @@
             @endif
 
             @if (section_on('pdp_trust_show') && $trust->isNotEmpty())
-                <ul class="pdp-trust" aria-label="Why shop at {{ setting('site_name', 'CareMi') }}">
+                <ul class="pdp-trust" aria-label="Why shop at {{ setting('site_name', 'Shohojkena') }}">
                     @foreach ($trust as [$ic, $text])
                         <li>@if ($ic)<span class="pdp-trust-ic">{!! icon($ic) !!}</span>@endif<span>{{ $text }}</span></li>
                     @endforeach
@@ -302,7 +302,7 @@
                                 <p>{{ $r->comment }}</p>
                             </article>
                         @empty
-                            <div class="empty-note"><p>Reviews from verified CareMi customers will show here.</p></div>
+                            <div class="empty-note"><p>Reviews from verified Shohojkena customers will show here.</p></div>
                         @endforelse
                         @if ($reviews->count() > 5)
                             <button type="button" class="btn btn-outline btn-sm" x-on:click="toggle" x-text="label">Show more</button>

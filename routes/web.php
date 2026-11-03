@@ -226,7 +226,7 @@ Route::prefix('account')->name('account.')->group(function () {
 Route::get('account', [AccountController::class, 'dashboard'])->name('account')->middleware('auth:customer');
 
 // Seller panel: its own guard, so a vendor session never reaches the admin panel or another shop.
-Route::prefix('vendor')->name('vendor.')->group(function () {
+Route::prefix('seller')->name('vendor.')->group(function () {
     Route::middleware('guest:vendor')->group(function () {
         Route::get('register', [VendorPanel\AuthController::class, 'showRegister'])->name('register');
         Route::post('register', [VendorPanel\AuthController::class, 'register'])->name('register.submit')->middleware('throttle:5,1');
@@ -270,6 +270,7 @@ Route::post('contact', [PageController::class, 'submitContact'])->name('contact.
 Route::post('newsletter', [PageController::class, 'subscribe'])->name('newsletter')->middleware('throttle:6,1');
 Route::get('faq', [PageController::class, 'faq'])->name('faq');
 Route::get('sitemap.xml', [PageController::class, 'sitemap'])->name('sitemap');
+Route::get('robots.txt', [PageController::class, 'robots'])->name('robots');
 
 // CMS pages (our story, quality, policies). Keep last.
 Route::get('{slug}', [PageController::class, 'page'])->where('slug', '[a-z0-9\-]+')->name('page');

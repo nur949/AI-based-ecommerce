@@ -7,17 +7,17 @@
 <title>Admin Login | {{ setting('site_name', config('app.name')) }}</title>
 @if ($fav = brand_favicon())<link rel="icon" type="image/png" href="{{ $fav }}">@endif
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@72,600&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Manrope','Segoe UI',sans-serif;min-height:100vh;display:flex;background:#fff}
-.brand-panel{flex:1;background:linear-gradient(145deg,#12434d 0%,#1E5A66 45%,#0077BE 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 2.5rem;position:relative;overflow:hidden;border-right:3px solid #2E8B57}
+.brand-panel{flex:1;background:#2A0E1B;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 2.5rem;position:relative;overflow:hidden;border-right:3px solid #B03A62}
 .brand-panel::before,.brand-panel::after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.08)}
 .brand-panel::before{width:520px;height:520px;top:-140px;left:-140px}
 .brand-panel::after{width:420px;height:420px;bottom:-120px;right:-120px}
 .brand-inner{position:relative;z-index:1;max-width:440px;text-align:center}
 .logo-box{display:flex;align-items:center;justify-content:center;margin:0 auto 2rem}
-.logo-box img{height:150px;width:auto;background:#fff;border-radius:16px;padding:8px}
+.logo-box img{height:150px;width:auto;background:#fff;border-radius:4px;padding:8px}
 .brand-swap{display:inline-grid;line-height:0}.brand-swap>img{grid-area:1/1}.brand-swap>img+img{animation:logoSwap 8s ease-in-out infinite}
 @keyframes logoSwap{0%,42%{opacity:0}50%,92%{opacity:1}100%{opacity:0}}
 .brand-swap>img:first-child{animation:logoSwapA 8s ease-in-out infinite}
@@ -26,36 +26,36 @@ body{font-family:'Manrope','Segoe UI',sans-serif;min-height:100vh;display:flex;b
 .form-logo{display:none;height:110px;width:auto;margin:0 auto 1.6rem}
 @media(max-width:900px){.form-logo{display:block}}
 .logo-text{font-size:1.6rem;font-weight:800;color:#fff}
-.logo-text span{color:#2E8B57}
+.logo-text span{color:#B03A62}
 .brand-panel h1{font-size:2.2rem;font-weight:800;line-height:1.2;margin-bottom:1rem}
-.brand-panel h1 .accent{color:#7fd6a4}
+.brand-panel h1 .accent{color:#F2B8CB}
 .brand-panel .tagline{color:rgba(255,255,255,.82);font-size:.98rem;line-height:1.6;margin-bottom:2.2rem}
-.feature{display:flex;align-items:center;gap:.9rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:.9rem 1.1rem;margin-bottom:.8rem;text-align:left}
-.feature .ic{width:40px;height:40px;border-radius:10px;background:rgba(46,139,87,.18);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#7fd6a4}
+.feature{display:flex;align-items:center;gap:.9rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:4px;padding:.9rem 1.1rem;margin-bottom:.8rem;text-align:left}
+.feature .ic{width:40px;height:40px;border-radius:4px;background:rgba(176,58,98,.18);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#F2B8CB}
 .feature strong{display:block;font-size:.95rem}
 .feature small{color:rgba(255,255,255,.72);font-size:.82rem}
 .brand-footer{position:absolute;bottom:1.2rem;left:0;right:0;text-align:center;color:rgba(255,255,255,.5);font-size:.8rem;z-index:1}
 .form-panel{flex:1;display:flex;align-items:center;justify-content:center;padding:2.5rem}
 .form-box{width:100%;max-width:440px}
-.welcome{color:#2E8B57;font-weight:700;letter-spacing:.18em;font-size:.8rem;text-transform:uppercase;margin-bottom:.5rem}
-.form-box h2{font-size:2rem;font-weight:800;color:#1E5A66;margin-bottom:.4rem}
+.welcome{color:#B03A62;font-weight:700;letter-spacing:.18em;font-size:.8rem;text-transform:uppercase;margin-bottom:.5rem}
+.form-box h2{font-size:2rem;font-weight:600;font-family:"Fraunces",Georgia,serif;color:#24181D;margin-bottom:.4rem}
 .form-box .sub{color:#6b7280;margin-bottom:2rem}
 label.field-label{display:block;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#374151;margin-bottom:.45rem}
 .input-wrap{position:relative;margin-bottom:1.4rem}
-.input-wrap .ic{position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:#2f7577;display:flex}
-.input-wrap input{width:100%;padding:.95rem 2.8rem .95rem 3rem;border:2px solid #e5e7eb;border-radius:12px;font-size:1rem;font-family:inherit;outline:none;transition:.15s;background:#f9fafb}
-.input-wrap input:focus{border-color:#2E8B57;background:#fff;box-shadow:0 0 0 4px rgba(46,139,87,.18)}
+.input-wrap .ic{position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:#8A2A4B;display:flex}
+.input-wrap input{width:100%;padding:.95rem 2.8rem .95rem 3rem;border:2px solid #e5e7eb;border-radius:4px;font-size:1rem;font-family:inherit;outline:none;transition:.15s;background:#f9fafb}
+.input-wrap input:focus{border-color:#B03A62;background:#fff;box-shadow:0 0 0 4px rgba(176,58,98,.18)}
 .toggle-pass{position:absolute;right:1rem;top:50%;transform:translateY(-50%);background:none;border:0;color:#9ca3af;cursor:pointer;display:flex}
 .row-between{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.6rem}
 .remember{display:flex;align-items:center;gap:.45rem;color:#374151;font-size:.9rem;cursor:pointer}
-.remember input{width:16px;height:16px;accent-color:#2E8B57}
-.forgot{color:#2f7577;font-weight:700;font-size:.9rem;text-decoration:none}
+.remember input{width:16px;height:16px;accent-color:#B03A62}
+.forgot{color:#8A2A4B;font-weight:700;font-size:.9rem;text-decoration:none}
 .forgot:hover{text-decoration:underline}
-.btn-signin{width:100%;padding:1rem;border:0;border-radius:12px;background:#1E5A66;color:#fff;font-size:1.05rem;font-weight:700;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.6rem;transition:.15s}
-.btn-signin:hover{background:#2f7577;box-shadow:0 8px 20px rgba(10,27,51,.3)}
+.btn-signin{width:100%;padding:1rem;border:0;border-radius:4px;background:#B03A62;color:#fff;font-size:1.05rem;font-weight:700;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.6rem;transition:.15s}
+.btn-signin:hover{background:#8A2A4B;box-shadow:none}
 .auth-note{text-align:center;color:#9ca3af;font-size:.85rem;margin-top:1.8rem;border-top:1px solid #f3f4f6;padding-top:1.4rem}
-.auth-note strong{color:#2f7577}
-.alert{padding:.8rem 1rem;border-radius:10px;font-size:.9rem;margin-bottom:1.2rem;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c}
+.auth-note strong{color:#8A2A4B}
+.alert{padding:.8rem 1rem;border-radius:4px;font-size:.9rem;margin-bottom:1.2rem;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c}
 @media(max-width:900px){.brand-panel{display:none}.form-panel{min-height:100vh}}
 </style>
 </head>
@@ -97,7 +97,7 @@ label.field-label{display:block;font-size:.78rem;font-weight:700;letter-spacing:
       </div>
     </div>
   </div>
-  <div class="brand-footer">{{ setting('site_name', config('app.name')) }} | Internal Admin | {{ date('Y') }}<br>Developed by <a href="https://faraitltd.com" target="_blank" rel="noopener" style="color:inherit">Fara IT Fusion Ltd.</a></div>
+  <div class="brand-footer">{{ setting('site_name', config('app.name')) }} | Internal Admin | {{ date('Y') }}<br>Developed by Nur.</div>
 </div>
 
 <div class="form-panel">

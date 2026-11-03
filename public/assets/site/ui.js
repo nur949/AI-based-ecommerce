@@ -1,5 +1,5 @@
 /*
- * CareMi storefront: Alpine.js (CSP build) components plus AJAX helpers.
+ * Shohojkena storefront: Alpine.js (CSP build) components plus AJAX helpers.
  * Templates only reference plain properties and methods (no inline expressions),
  * which keeps the strict Content-Security-Policy intact.
  */
@@ -1517,6 +1517,7 @@
     Alpine.data('reel', function () {
       return {
         playing: false,
+        visible: false,
         muted: true,
         started: false,
         ended: false,
@@ -1533,9 +1534,23 @@
           v.addEventListener('pause', function () { self.playing = false; });
           v.addEventListener('ended', function () { self.playing = false; self.ended = true; });
           window.addEventListener('ee:reel', function (e) { if (e.detail.id !== root.dataset.play && !v.paused) v.pause(); });
-          if ('IntersectionObserver' in window) {
-            new IntersectionObserver(function (en) { if (!en[0].isIntersecting && !v.paused) v.pause(); }, { threshold: 0.25 }).observe(root);
+          if (!('IntersectionObserver' in window)) return;
+          // Phones get a feed that plays by itself: muted, looping, only the reel on screen.
+          // Skipped for reduced motion and data saver; a tap still pauses.
+          var conn = navigator.connection || {};
+          var auto = window.matchMedia('(max-width: 639px)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !conn.saveData;
+          var paused = false;
+          if (auto) {
+            v.loop = true;
+            v.preload = 'metadata';
+            v.addEventListener('pause', function () { if (self.visible) paused = true; });
+            v.addEventListener('play', function () { paused = false; });
           }
+          new IntersectionObserver(function (en) {
+            self.visible = en[0].intersectionRatio >= 0.6;
+            if (auto && self.visible && v.paused && !paused) self.toggle();
+            else if (!self.visible) { paused = false; if (!v.paused) v.pause(); }
+          }, { threshold: [0, 0.25, 0.6, 0.9] }).observe(root);
         },
         toggle: function () {
           var v = this.video();
@@ -1638,7 +1653,10 @@
           this.loaded = true;
           send(this.$root.dataset.history).then(function (d) {
             if (!d.messages || !d.messages.length) self.bubble('bot', d.greeting || 'Hi! How can I help you today?');
-            (d.messages || []).forEach(function (m) { self.bubble(m.role, m.text); });
+            (d.messages || []).forEach(function (m) {
+              if (m.text) self.bubble(m.role, m.text);
+              (m.cards || []).forEach(function (c) { self.card(c); });
+            });
           }).catch(function () { self.bubble('bot', 'Hi! How can I help you today?'); });
         },
         key: function (e) {
@@ -1730,6 +1748,7 @@
               var body = self.el('div', 'aichat-prod-body');
               if (p.brand) body.appendChild(self.el('span', 'aichat-prod-brand', p.brand));
               var name = self.el('a', 'aichat-prod-name', p.name); name.href = self.safeUrl(p.url); body.appendChild(name);
+              if (p.note) body.appendChild(self.el('p', 'aichat-prod-note', p.note));
               var price = self.el('div', 'aichat-prod-price');
               price.appendChild(self.el('b', null, p.price));
               if (p.old) price.appendChild(self.el('del', null, p.old));
@@ -1909,4 +1928,100 @@
     });
     form.addEventListener('focusout', function () { clearTimeout(timer); send(); });
   });
+})();
+
+/* ---------- Home page butterflies and falling petals ----------
+   Butterflies wander toward random points, bank into their heading, zigzag, glide, and
+   sometimes hover in place with slow wing beats. Petals and a few leaves drift down, sway
+   and flip. Transform only, paused in hidden tabs, skipped for reduced motion. */
+(function () {
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var small = window.innerWidth < 640;
+  var rnd = function (a, b) { return a + Math.random() * (b - a); };
+
+  var petals = document.querySelector('[data-petals]');
+  if (petals && reduce) petals.remove();
+  else if (petals) {
+    var shapes = {
+      petal: '<path d="M12 1 C19 5 22 14 15 23 L12 20.5 L9 23 C2 14 5 5 12 1 Z"/><path class="petal-rib" d="M12 4 C12.5 10 12.4 15 12 20"/>',
+      round: '<path d="M12 2 C20 3 23 12 19 19 C16 23 8 23 5 19 C1 12 4 3 12 2 Z"/>',
+      leaf: '<path d="M12 1 C20 7 21 17 12 23 C3 17 4 7 12 1 Z"/><path class="petal-rib" d="M12 3 L12 22 M12 9 L8 7 M12 13 L16 11 M12 17 L8.5 15"/>'
+    };
+    var count = small ? 8 : 16, html = '';
+    for (var i = 0; i < count; i++) {
+      var leaf = i % 5 === 4, kind = leaf ? 'leaf' : (i % 3 === 0 ? 'round' : 'petal');
+      var tone = leaf ? 'petal-leaf' : (i % 2 ? 'petal-pale' : 'petal-pink');
+      var d = rnd(13, 22);
+      var style = '--x:' + rnd(0, 100).toFixed(1) + 'vw;--s:' + rnd(small ? 11 : 13, small ? 16 : 22).toFixed(0) + 'px;--d:' + d.toFixed(1) + 's;--delay:-' + rnd(0, d).toFixed(1) + 's;'
+        + '--drift:' + rnd(-18, 18).toFixed(0) + 'vw;--sway:' + rnd(2.2, 3.8).toFixed(1) + 's;--swing:' + rnd(16, 40).toFixed(0) + 'px;--spin:' + rnd(3.5, 7).toFixed(1) + 's';
+      html += '<div class="petal" style="' + style + '"><div class="petal-sway"><svg viewBox="0 0 24 24" class="' + tone + '">' + shapes[kind] + '</svg></div></div>';
+    }
+    petals.innerHTML = html;
+    petals.classList.add('is-on');
+  }
+
+  var sky = document.querySelector('[data-butterflies]');
+  if (!sky || !window.requestAnimationFrame) return;
+  if (reduce) { sky.remove(); return; }
+
+  var els = [].slice.call(sky.querySelectorAll('.bfly'));
+  if (small) { els.slice(2).forEach(function (el) { el.remove(); }); els = els.slice(0, 2); }
+  sky.classList.add('is-on');
+
+  var W = window.innerWidth, H = window.innerHeight;
+  window.addEventListener('resize', function () { W = window.innerWidth; H = window.innerHeight; }, { passive: true });
+  var pick = function (f) { f.tx = rnd(0.06, 0.94) * W; f.ty = rnd(0.18, 0.88) * H; f.speed = rnd(34, 66); };
+  var mode = function (f, name) {
+    if (f.mode === name) return;
+    f.mode = name;
+    f.el.classList.toggle('is-glide', name === 'glide');
+    f.el.classList.toggle('is-rest', name === 'rest');
+  };
+
+  var flies = els.map(function (el, i) {
+    var f = { el: el, x: rnd(0.1, 0.9) * W, y: rnd(0.3, 0.85) * H, vx: 0, vy: 0, tx: 0, ty: 0, speed: 50, phase: rnd(0, 6.28), until: 0, mode: 'fly' };
+    pick(f);
+    setTimeout(function () { el.classList.add('is-in'); }, 600 + i * 900);
+    return f;
+  });
+
+  var last = performance.now(), running = true;
+  function tick(now) {
+    if (!running) return;
+    var dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    flies.forEach(function (f) {
+      if (now > f.until) {
+        var r = Math.random();
+        if (f.mode !== 'fly') { mode(f, 'fly'); f.until = now + rnd(2500, 6000); }
+        else if (r < 0.25) { mode(f, 'rest'); f.until = now + rnd(1500, 3200); }
+        else if (r < 0.6) { mode(f, 'glide'); f.until = now + rnd(800, 1800); }
+        else f.until = now + rnd(1500, 4000);
+      }
+      var dx = f.tx - f.x, dy = f.ty - f.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (d < 50) pick(f);
+      var want = f.mode === 'rest' ? 4 : (f.mode === 'glide' ? f.speed * 0.8 : f.speed);
+      // Real butterflies zigzag: a pull toward the target plus quick random kicks while flapping.
+      var kick = f.mode === 'fly' ? 90 : 0;
+      f.vx += (dx / d * want - f.vx) * dt * 1.2 + rnd(-kick, kick) * dt;
+      f.vy += (dy / d * want - f.vy) * dt * 1.2 + rnd(-kick, kick) * dt;
+      f.phase += dt * (f.mode === 'fly' ? 3.2 : 1.2);
+      f.x += f.vx * dt;
+      f.y += f.vy * dt + Math.cos(f.phase * 1.9) * dt * (f.mode === 'fly' ? 22 : 6);
+
+      var v = Math.sqrt(f.vx * f.vx + f.vy * f.vy) || 1, wob = Math.sin(f.phase) * (f.mode === 'fly' ? 10 : 3);
+      var x = f.x - f.vy / v * wob, y = f.y + f.vx / v * wob;
+      var heading = f.mode === 'rest' ? 0 : Math.atan2(f.vy, f.vx) * 57.2958 + 90;
+      // Turn smoothly toward the heading instead of snapping.
+      f.angle = f.angle === undefined ? heading : f.angle + (((heading - f.angle + 540) % 360) - 180) * Math.min(dt * 3, 1);
+
+      f.el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) rotate(' + (f.angle + Math.sin(f.phase * 0.7) * 8).toFixed(1) + 'deg)';
+    });
+    requestAnimationFrame(tick);
+  }
+  document.addEventListener('visibilitychange', function () {
+    running = !document.hidden;
+    if (running) { last = performance.now(); requestAnimationFrame(tick); }
+  });
+  requestAnimationFrame(tick);
 })();

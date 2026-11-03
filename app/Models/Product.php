@@ -135,7 +135,7 @@ class Product extends Model
         return $this->hasMany(ProductImage::class)->orderBy('sort_order');
     }
 
-    /** Visible in the shop: active, approved, and from CareMi or an approved vendor. */
+    /** Visible in the shop: active, approved, and from Shohojkena or an approved vendor. */
     public function scopeActive(Builder $q): Builder
     {
         return $q->where('products.is_active', true)->where('products.is_approved', true)

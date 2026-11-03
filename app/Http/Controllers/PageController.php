@@ -67,26 +67,52 @@ class PageController extends Controller
         return view('site.faq', ['faqs' => Faq::active()->get()]);
     }
 
+    /**
+     * Sitemap with last-modified dates and product images. Listing pages change whenever
+     * products do, so they take the newest product date.
+     */
     public function sitemap()
     {
-        $urls = collect([
-            route('home'), route('shop'), route('offers'), route('brands'), route('concerns'), route('ingredients'),
-            route('reels'), route('journal'), route('routine'), route('contact'), route('faq'), route('track'),
-        ]);
-        Category::active()->get(['slug'])->each(fn ($c) => $urls->push(route('collection', $c->slug)));
-        Brand::active()->get(['slug'])->each(fn ($b) => $urls->push(route('brand', $b->slug)));
-        Concern::active()->get(['slug'])->each(fn ($c) => $urls->push(route('concern', $c->slug)));
-        Ingredient::active()->get(['slug'])->each(fn ($i) => $urls->push(route('ingredient', $i->slug)));
-        Article::published()->get(['slug'])->each(fn ($a) => $urls->push(route('journal.show', $a->slug)));
-        Product::active()->get(['slug'])->each(fn ($p) => $urls->push(route('product', $p->slug)));
-        Page::where('is_active', true)->where('slug', '!=', 'contact')->get(['slug'])->each(fn ($p) => $urls->push(route('page', $p->slug)));
+        $products = Product::active()->get(['slug', 'name', 'image', 'updated_at']);
+        $newest = $products->max('updated_at') ?? now();
+        $urls = collect([[route('home'), $newest, '1.0'], [route('shop'), $newest, '0.9'], [route('offers'), $newest, '0.8']]);
+        foreach ([route('brands'), route('concerns'), route('ingredients'), route('reels'), route('journal'), route('routine'), route('contact'), route('faq')] as $u) {
+            $urls->push([$u, null, '0.5']);
+        }
+        if (setting('wholesale_enabled', '0') === '1') {
+            $urls->push([route('wholesale'), null, '0.4']);
+        }
+        Category::active()->get(['slug', 'updated_at'])->each(fn ($c) => $urls->push([route('collection', $c->slug), max($c->updated_at, $newest), '0.8']));
+        Brand::active()->get(['slug', 'updated_at'])->each(fn ($b) => $urls->push([route('brand', $b->slug), $b->updated_at, '0.7']));
+        Concern::active()->get(['slug', 'updated_at'])->each(fn ($c) => $urls->push([route('concern', $c->slug), $c->updated_at, '0.7']));
+        Ingredient::active()->get(['slug', 'updated_at'])->each(fn ($i) => $urls->push([route('ingredient', $i->slug), $i->updated_at, '0.6']));
+        Article::published()->get(['slug', 'updated_at'])->each(fn ($a) => $urls->push([route('journal.show', $a->slug), $a->updated_at, '0.6']));
+        Page::where('is_active', true)->where('slug', '!=', 'contact')->get(['slug', 'updated_at'])->each(fn ($p) => $urls->push([route('page', $p->slug), $p->updated_at, '0.4']));
 
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-        foreach ($urls->unique() as $u) {
-            $xml .= '<url><loc>'.e($u).'</loc></url>';
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">';
+        foreach ($urls->unique(0) as [$loc, $date, $priority]) {
+            $xml .= '<url><loc>'.e($loc).'</loc>'.($date ? '<lastmod>'.$date->toAtomString().'</lastmod>' : '').'<priority>'.$priority.'</priority></url>';
+        }
+        foreach ($products as $p) {
+            $xml .= '<url><loc>'.e(route('product', $p->slug)).'</loc><lastmod>'.$p->updated_at?->toAtomString().'</lastmod><priority>0.8</priority>'
+                .($p->image ? '<image:image><image:loc>'.e(media($p->image)).'</image:loc><image:title>'.e($p->name).'</image:title></image:image>' : '').'</url>';
         }
         $xml .= '</urlset>';
 
-        return response($xml, 200, ['Content-Type' => 'application/xml']);
+        return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8', 'Cache-Control' => 'public, max-age=3600']);
+    }
+
+    /** robots.txt with the real sitemap address and the private areas closed to crawlers. */
+    public function robots()
+    {
+        $admin = trim((string) config('app.admin_path', 'admin'), '/');
+        $lines = ['User-agent: *'];
+        foreach (["/$admin", '/cart', '/checkout', '/account', '/wishlist', '/order/', '/track-order', '/search/', '/products/', '/product/*/quick', '/reels/*/quick', '/chat/', '/seller', '/wholesale/', '/return-request', '/lp/', '/*?*sort=', '/*?*min=', '/*?*max='] as $path) {
+            $lines[] = 'Disallow: '.$path;
+        }
+        $lines[] = '';
+        $lines[] = 'Sitemap: '.route('sitemap');
+
+        return response(implode("\n", $lines)."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'public, max-age=86400']);
     }
 }

@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>@yield('title', 'Dashboard') | {{ setting('site_name', config('app.name')) }} Admin</title>
 @if ($favicon = brand_favicon())
-<link rel="icon" type="image/png" href="{{ $favicon }}">
+<link rel="icon" href="{{ $favicon }}">
 @endif
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,7 +48,7 @@
       </button>
       <h1 class="navbar-brand navbar-brand-autodark side-brand">
         <a href="{{ route('admin.dashboard') }}" class="text-decoration-none">
-          <span class="side-wordmark">{{ setting('site_name', 'CareMi') }}</span>
+          <span class="side-wordmark">{{ setting('site_name', 'Shohojkena') }}</span>
           <span class="side-tag">Korean Skincare Admin</span>
         </a>
       </h1>
@@ -357,7 +357,6 @@
         </ul>
         <div class="side-foot">
           <a href="{{ route('home') }}" target="_blank" rel="noopener">{!! icon('globe') !!}<span>Online Store</span>{!! icon('arrow-up-right') !!}</a>
-          <a href="{{ route('shop') }}" target="_blank" rel="noopener">{!! icon('globe') !!}<span>View Website</span>{!! icon('arrow-up-right') !!}</a>
         </div>
       </div>
     </div>
@@ -445,7 +444,7 @@
 
     <footer class="footer footer-transparent d-print-none">
       <div class="container-xl text-center text-secondary small">
-        {{ setting('site_name') }} Admin. Developed by <a href="https://faraitltd.com" target="_blank" rel="noopener">Fara IT Fusion Ltd.</a>
+        {{ setting('site_name') }} Admin. Developed by Nur.
       </div>
     </footer>
   </div>

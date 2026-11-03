@@ -21,7 +21,7 @@
 <div class="dash-head">
   <div>
     <h1 class="dash-title">Welcome back, {{ \Illuminate\Support\Str::words($user->name, 2, '') }}</h1>
-    <p class="dash-sub">Here's what's happening with {{ setting('site_name', 'CareMi') }} today.</p>
+    <p class="dash-sub">Here's what's happening with {{ setting('site_name', 'Shohojkena') }} today.</p>
   </div>
   <form method="GET" class="dash-range">
     <label class="visually-hidden" for="dash-days">Date range</label>

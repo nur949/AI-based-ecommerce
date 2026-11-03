@@ -56,7 +56,8 @@ class ShopController extends Controller
             'bestsellers' => $this->tabQuery('bestsellers')->take(10)->get(),
             'reels' => section_on('home_reels_show') ? Reel::active()->whereHas('product', fn ($q) => $q->active())
                 ->with('product:id,name,slug,image,price,sale_price,variants,brand,stock')->take(8)->get() : collect(),
-            'brands' => Brand::active()->where('is_featured', true)->whereHas('products', fn ($q) => $q->active())->take(16)->get(['id', 'name', 'slug', 'logo']),
+            'brands' => Brand::active()->where('is_featured', true)->whereHas('products', fn ($q) => $q->active())
+                ->withCount(['products' => fn ($q) => $q->active()])->take(16)->get(['id', 'name', 'slug', 'logo']),
             'newArrivals' => $this->tabQuery('new')->take(12)->get(),
             'look' => $look = Look::active()->first(),
             'lookPins' => $look?->pins() ?? [],
@@ -155,7 +156,7 @@ class ShopController extends Controller
                 'next' => $products->nextPageUrl(),
                 'label' => $products->total().' '.Str::plural('product', $products->total()),
                 'active' => view('site.partials.shop-active', ['facets' => $this->facets($base, $context)])->render(),
-                'title' => $title.' | '.setting('site_name', 'CareMi'),
+                'title' => $title.' | '.setting('site_name', 'Shohojkena'),
             ]);
         }
 

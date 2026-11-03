@@ -11,7 +11,7 @@
                 <a href="{{ route('vendor.orders.index', ['show' => $key]) }}" class="btn {{ $filter === $key ? 'active' : '' }}">{{ $label }}</a>
             @endforeach
         </div>
-        <p class="small text-secondary mt-2 mb-0">Pack each order and hand it to {{ setting('site_name', 'CareMi') }}. We deliver it; your earning is added when the shopper receives it.</p>
+        <p class="small text-secondary mt-2 mb-0">Pack each order and hand it to {{ setting('site_name', 'Shohojkena') }}. We deliver it; your earning is added when the shopper receives it.</p>
     </div>
     <div class="list-group list-group-flush">
         @forelse ($orders as $vo)

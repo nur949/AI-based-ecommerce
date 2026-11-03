@@ -7,7 +7,7 @@
         <div class="card">
             <div class="card-body p-4">
                 <h1 class="h2 mb-1">Seller sign in</h1>
-                <p class="text-secondary mb-4">Manage your products, orders and payouts on {{ setting('site_name', 'CareMi') }}.</p>
+                <p class="text-secondary mb-4">Manage your products, orders and payouts on {{ setting('site_name', 'Shohojkena') }}.</p>
                 <form method="POST" action="{{ route('vendor.login.submit') }}">
                     @csrf
                     <div class="mb-3">

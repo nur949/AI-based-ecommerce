@@ -72,7 +72,7 @@ class AppearanceController extends Controller
         Setting::whereIn('key', array_merge(array_keys(self::COLORS), ['theme_font', 'theme_heading_font', 'theme_heading_weight', 'theme_radius']))->delete();
         Cache::forget('site_settings');
 
-        return back()->with('success', 'Colours, fonts and corners are back to the original CareMi look.');
+        return back()->with('success', 'Colours, fonts and corners are back to the original Shohojkena look.');
     }
 
     /** CSS variables for the storefront, only for values that differ from the built-in theme. */

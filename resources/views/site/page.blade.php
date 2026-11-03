@@ -1,6 +1,6 @@
 @extends('layouts.site')
 @section('title', $page->meta_title ?: $page->title)
-@section('description', $page->meta_description ?: $page->subtitle)
+@section('description', $page->meta_description ?: (mb_strlen((string) $page->subtitle) >= 70 ? $page->subtitle : trim($page->subtitle.' '.\Illuminate\Support\Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $page->content))), 150 - mb_strlen((string) $page->subtitle)))))
 @section('og_image', media($page->image))
 @section('body_class', 'page-doc')
 
@@ -12,7 +12,7 @@
             <h1>{{ $page->title }}</h1>
             @if ($page->subtitle)<p class="list-intro">{{ $page->subtitle }}</p>@endif
         </div>
-        @if ($page->image)<div class="page-head-img"><img src="{{ media($page->image) }}" alt="" width="640" height="420"></div>@endif
+        @if ($page->image)<div class="page-head-img"><img src="{{ media($page->image) }}" alt="{{ $page->title }}" width="640" height="420"></div>@endif
     </div>
 </section>
 

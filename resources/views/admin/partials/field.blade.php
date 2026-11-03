@@ -14,7 +14,7 @@
             <span class="form-check-label">{{ $field['label'] }}</span>
         </label>
     @else
-        <label class="form-label" for="{{ $id }}">{{ $field['label'] }}@if (str_contains($field['rules'] ?? '', 'required'))<span class="text-danger"> *</span>@endif</label>
+        <label class="form-label" for="{{ $id }}">{{ $field['label'] }}@if (preg_match('/(^|\|)required(_without[^|]*)?(\||$)/', (string) ($field['rules'] ?? '')))<span class="text-danger"> *</span>@endif</label>
 
         @switch($type)
             @case('textarea')

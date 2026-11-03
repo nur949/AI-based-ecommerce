@@ -14,7 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Admin pages and the shopper account area each send people to their own sign in page.
         $isAdmin = fn (Request $r) => $r->is(config('app.admin_path'), config('app.admin_path').'/*');
-        $isVendor = fn (Request $r) => $r->is('vendor', 'vendor/*');
+        $isVendor = fn (Request $r) => $r->is('seller', 'seller/*');
         $middleware->redirectGuestsTo(fn (Request $r) => $isAdmin($r) ? route('admin.login') : ($isVendor($r) ? route('vendor.login') : route('account.login')));
         $middleware->redirectUsersTo(fn (Request $r) => $isAdmin($r) ? route('admin.dashboard') : ($isVendor($r) ? route('vendor.dashboard') : route('account')));
         $middleware->alias([
