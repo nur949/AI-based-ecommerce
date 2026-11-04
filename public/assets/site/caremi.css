@@ -2067,3 +2067,96 @@ html.is-locked .bfly-sky, html.is-locked .petal-sky, html.chat-open .bfly-sky, h
 /* Chat launcher avatar without a tile behind it. */
 .aichat-bot { background: transparent; }
 .aichat-bot svg { width: 40px; height: 40px; filter: drop-shadow(0 2px 3px rgba(42, 14, 27, .25)); }
+
+/* ---------- Home section layouts (Admin > Home sections) ---------- */
+/* Trending: square artwork, three across, a swipe row on phones. */
+.ps-track.hst-track { grid-auto-columns: 82%; gap: 12px; }
+.hst { display: block; aspect-ratio: 1 / 1; overflow: hidden; border-radius: var(--r); background: var(--tint); border: 1px solid var(--line); }
+.hst img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
+.hst:hover img { transform: scale(1.03); }
+
+/* Wide image cards with a title, offer and button over the photo. */
+.ps-track.hsw-track { grid-auto-columns: 88%; gap: 12px; }
+.hsw { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--r); background: var(--tint); }
+.hsw img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
+.hsw:hover img { transform: scale(1.04); }
+.hsw::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(42, 14, 27, .62) 0%, rgba(42, 14, 27, .18) 55%, rgba(42, 14, 27, 0) 100%); }
+.hsw-copy { position: absolute; left: 18px; bottom: 18px; right: 30%; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; color: #fff; }
+.hsw-copy strong { font-family: var(--logo); font-size: 20px; font-weight: 600; line-height: 1.15; }
+.hsw-badge { font-size: 13px; font-weight: 700; color: #F7C9D8; }
+.hsw-sub { font-size: 12.5px; color: rgba(255, 255, 255, .85); }
+.hsw-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 14px; background: #fff; color: var(--ink); font-size: 13px; font-weight: 700; border-radius: var(--r); }
+.hsw-btn .icon { width: 15px; height: 15px; }
+
+/* Round pictures on a tinted panel. */
+.hsc-panel { padding: 22px 12px; border-radius: var(--r); background: var(--panel, #FBEAEF); }
+.tint-rose { --panel: #F6D3DE; }
+.tint-nude { --panel: #F1DDD0; }
+.tint-ivory { --panel: #FBF6F0; }
+.hsc-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 18px 14px; }
+.hsc { display: flex; flex-direction: column; align-items: center; gap: 8px; width: calc(33.333% - 10px); max-width: 168px; text-align: center; }
+.hsc-ring { display: block; width: 100%; aspect-ratio: 1; padding: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(176, 58, 98, .18); overflow: hidden; transition: transform .3s var(--ease); }
+.hsc-ring img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.hsc:hover .hsc-ring { transform: translateY(-4px); }
+.hsc-name { font-family: var(--logo); font-size: 15px; font-weight: 600; color: var(--ink); }
+.hsc-sub { font-size: 12px; color: var(--muted); margin-top: -4px; }
+
+/* Coupon tickets: offer on the left, amount on the right, a dashed tear line between. */
+.ps-track.hsk-track { grid-auto-columns: 90%; gap: 12px; padding-top: 10px; padding-bottom: 10px; }
+.ticket { position: relative; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); min-height: 140px; background: #FFF8FA; border: 1px solid #EFC8D5; border-radius: var(--r); }
+.ticket::before, .ticket::after { content: ""; position: absolute; left: 60%; width: 16px; height: 16px; margin-left: -8px; background: var(--bg); border: 1px solid #EFC8D5; border-radius: 50%; }
+.ticket::before { top: -9px; }
+.ticket::after { bottom: -9px; }
+.ticket-main { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px; border-right: 1px dashed #E5A9BE; min-width: 0; }
+.ticket-title { font-family: var(--logo); font-size: 18px; font-weight: 600; color: var(--ink); line-height: 1.2; }
+.ticket-text { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.ticket-code { margin-top: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px dashed var(--brand); color: var(--brand); font-size: 12.5px; font-weight: 700; letter-spacing: .06em; border-radius: 3px; background: #fff; }
+.ticket-code .icon { width: 14px; height: 14px; }
+.ticket-code:hover { background: var(--brand); color: #fff; }
+.ticket-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 12px; text-align: center; min-width: 0; }
+.ticket-spend { font-size: 12px; color: var(--muted); }
+.ticket-value { font-family: var(--logo); font-size: 30px; font-weight: 600; line-height: 1; color: var(--brand); overflow-wrap: anywhere; }
+.ticket-off { font-size: 12px; font-weight: 600; color: var(--brand-2); }
+
+/* Brand offer cards: product photos fanned on a blush stage, live "Up to X% off". */
+.ps-track.hsb-track { grid-auto-columns: calc((100% - 12px) / 2); gap: 12px; }
+.hsb { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
+.hsb-stage { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--r); background: var(--panel, #FBEAEF); border: 1px solid var(--line); margin-bottom: 8px; }
+.hsb-cover { width: 100%; height: 100%; object-fit: cover; }
+.hsb-name-top { position: absolute; left: 0; right: 0; top: 14px; font-family: var(--logo); font-size: 20px; font-weight: 600; color: var(--brand-2); }
+.hsb-stage::after { content: ""; position: absolute; left: 10%; right: 10%; bottom: 0; height: 22%; background: #fff; border-radius: 4px 4px 0 0; box-shadow: 0 -1px 0 rgba(176, 58, 98, .12); }
+.hsb-stack { position: absolute; left: 0; right: 0; bottom: 14%; z-index: 1; display: flex; justify-content: center; align-items: flex-end; }
+.hsb-stack img { width: 46%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; border: 2px solid #fff; box-shadow: 0 8px 18px -10px rgba(42, 14, 27, .5); transition: transform .4s var(--ease); }
+.hsb-stack img + img { margin-left: -14%; }
+.hsb-stack img:nth-child(2) { width: 54%; z-index: 1; }
+.hsb-n3 img:nth-child(1) { transform: rotate(-6deg) translateY(4px); }
+.hsb-n3 img:nth-child(3) { transform: rotate(6deg) translateY(4px); }
+.hsb:hover .hsb-stack img:nth-child(2) { transform: translateY(-6px); }
+.hsb-brand { font-size: 12px; font-weight: 600; color: var(--muted); }
+.hsb-badge { font-family: var(--logo); font-size: 18px; font-weight: 600; color: var(--brand); }
+.hsb-line { font-size: 12.5px; color: var(--ink-2); }
+
+/* Tabbed product row. */
+.hs-tablist { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 16px; padding: 0 16px 2px; }
+.hs-tablist::-webkit-scrollbar { display: none; }
+.hs-tab { flex-shrink: 0; min-height: 40px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--paper); color: var(--ink-2); font-size: 14px; font-weight: 600; transition: border-color .2s var(--ease), color .2s var(--ease), background-color .2s var(--ease); }
+.hs-tab:hover { border-color: var(--brand); color: var(--brand); }
+.hs-tab.is-active { background: #2A0E1B; border-color: #2A0E1B; color: #fff; }
+
+@media (min-width: 768px) {
+  .ps-track.hst-track { grid-auto-columns: calc((100% - 32px) / 3); gap: 16px; }
+  .ps-track.hsw-track { grid-auto-columns: calc((100% - 16px) / 2); gap: 16px; }
+  .ps-track.hsk-track { grid-auto-columns: calc((100% - 32px) / 3); gap: 16px; }
+  .ps-track.hsb-track { grid-auto-columns: calc((100% - 48px) / 4); gap: 16px; }
+  .hsc-panel { padding: 34px 24px; }
+  .hsc-row { gap: 26px; }
+  .hsc { width: 156px; }
+  .hs-tablist { justify-content: center; margin: 0 0 20px; padding: 0; flex-wrap: wrap; }
+  .hsw-copy strong { font-size: 24px; }
+}
+@media (min-width: 1200px) {
+  .ps-track.hsw-track { grid-auto-columns: calc((100% - 32px) / 2.6); }
+  .ps-track.hsb-track { grid-auto-columns: calc((100% - 64px) / 5); }
+  .hsc { width: 172px; }
+}
+@media (prefers-reduced-motion: reduce) { .hst img, .hsw img, .hsc-ring, .hsb-stack img { transition: none; } }

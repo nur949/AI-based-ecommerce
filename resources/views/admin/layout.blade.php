@@ -269,7 +269,7 @@
           @endif
 
           @if($adminUser->canSection('storefront'))
-          @php $sfOpen = $resActive('home-sections', 'reels', 'articles', 'testimonials', 'store-locations', 'faqs'); @endphp
+          @php $sfOpen = $resActive('home-sections', 'home-tiles', 'reels', 'articles', 'testimonials', 'store-locations', 'faqs'); @endphp
           <li class="nav-item dropdown {{ $sfOpen ? 'active' : '' }}">
             <a class="nav-link dropdown-toggle {{ $sfOpen ? 'show' : '' }}" href="#navbar-storefront" data-bs-toggle="dropdown" data-bs-auto-close="false" role="button" aria-expanded="{{ $sfOpen ? 'true' : 'false' }}">
               <span class="nav-link-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l18 0"/><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4"/><path d="M5 21l0 -10.15"/><path d="M19 21l0 -10.15"/><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4"/></svg></span>
@@ -277,6 +277,7 @@
             </a>
             <div class="dropdown-menu {{ $sfOpen ? 'show' : '' }}">
               <a class="dropdown-item {{ $resActive('home-sections') ? 'active' : '' }}" href="{{ route('admin.resource.index', 'home-sections') }}">Home product sections</a>
+              <a class="dropdown-item {{ $resActive('home-tiles') ? 'active' : '' }}" href="{{ route('admin.resource.index', 'home-tiles') }}">Home tiles</a>
               <a class="dropdown-item {{ $resActive('reels') ? 'active' : '' }}" href="{{ route('admin.resource.index', 'reels') }}">Beauty Reels</a>
               <a class="dropdown-item {{ $resActive('articles') ? 'active' : '' }}" href="{{ route('admin.resource.index', 'articles') }}">Beauty Journal</a>
               <a class="dropdown-item {{ $resActive('testimonials') ? 'active' : '' }}" href="{{ route('admin.resource.index', 'testimonials') }}">Testimonials</a>

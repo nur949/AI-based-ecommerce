@@ -34,6 +34,7 @@ class AdminMiddleware
         'testimonials' => 'storefront',
         'store-locations' => 'storefront',
         'faqs' => 'storefront',
+        'home-tiles' => 'storefront',
         'chat-answers' => 'orders',
         'pages' => 'settings',
     ];

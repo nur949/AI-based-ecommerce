@@ -62,9 +62,10 @@ class ShopController extends Controller
             'look' => $look = Look::active()->first(),
             'lookPins' => $look?->pins() ?? [],
             // Admin-built product rows, grouped by the spot they take on the page; empty rows are dropped.
-            'homeSections' => HomeSection::active()->with(['brand:id,slug', 'category:id,slug,parent_id', 'concern:id,slug'])->get()
-                ->each(fn ($s) => $s->setRelation('items', $s->items()))
-                ->filter(fn ($s) => $s->items->isNotEmpty())
+            'homeSections' => HomeSection::active()->with(['brand:id,slug', 'category:id,slug,parent_id', 'concern:id,slug', 'tiles.brand:id,name,slug'])->get()
+                // Only product rows load products here; image, coupon and tab layouts load their own
+                // content in the partial, which also skips any section that ends up empty.
+                ->each(fn ($s) => $s->setRelation('items', ($s->layout ?: 'products') === 'products' ? $s->items() : collect()))
                 ->groupBy('position'),
         ]);
     }

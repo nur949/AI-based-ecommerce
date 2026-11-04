@@ -1135,6 +1135,25 @@
     });
 
     /* ---------- slider: scroll-snap carousel with arrows, progress, loop and autoplay ---------- */
+    /* ---------- home tabbed product row: one pane visible at a time ---------- */
+    Alpine.data('tabRow', function () {
+      return {
+        pick: function (e) {
+          var root = this.$root, i = e.currentTarget.dataset.tab;
+          root.querySelectorAll('[data-tab]').forEach(function (b) {
+            var on = b.dataset.tab === i;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          root.querySelectorAll('[data-pane]').forEach(function (p) {
+            var on = p.dataset.pane === i;
+            p.classList.toggle('is-active', on);
+            p.hidden = !on;
+          });
+        }
+      };
+    });
+
     Alpine.data('slider', function () {
       return {
         progress: 0,
@@ -2025,3 +2044,14 @@
   });
   requestAnimationFrame(tick);
 })();
+
+/* ---------- coupon tickets: tap the code to copy it ---------- */
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest('[data-copy]');
+  if (!btn) return;
+  var code = btn.dataset.copy, done = function () {
+    window.dispatchEvent(new CustomEvent('ee:toast', { detail: { msg: 'Code ' + code + ' copied. Use it at checkout.', error: false } }));
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done);
+  else done();
+});

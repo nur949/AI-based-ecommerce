@@ -10,6 +10,7 @@ use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Faq;
 use App\Models\HomeSection;
+use App\Models\HomeTile;
 use App\Models\Ingredient;
 use App\Models\Look;
 use App\Models\Page;
@@ -108,6 +109,8 @@ return [
                 'is_hot' => ['type' => 'toggle', 'label' => 'Special offer (offers tab)', 'default' => false, 'group' => 'Status'],
                 'is_featured' => ['type' => 'toggle', 'label' => 'Trending (home tab)', 'default' => false, 'group' => 'Status'],
                 'is_new' => ['type' => 'toggle', 'label' => 'New arrival', 'default' => true, 'group' => 'Status'],
+                'is_bundle' => ['type' => 'toggle', 'label' => 'Combo / bundle', 'default' => false, 'group' => 'Status', 'help' => 'Shows in home sections set to Combo products.'],
+                'is_bogo' => ['type' => 'toggle', 'label' => 'Buy one get one', 'default' => false, 'group' => 'Status'],
                 'is_active' => $active + ['group' => 'Status'],
                 'sort_order' => $order + ['group' => 'Status'],
             ] + $seo,
@@ -291,6 +294,9 @@ return [
                 'is_active' => ['label' => 'Active', 'type' => 'toggle'],
             ],
             'fields' => [
+                'title' => ['type' => 'text', 'label' => 'Offer title on the home page', 'rules' => 'nullable|max:80', 'help' => 'For example: Free gift offer. Empty uses the discount, like 10% off.', 'group' => 'Home page ticket'],
+                'description' => ['type' => 'text', 'label' => 'Offer line', 'rules' => 'nullable|max:200', 'help' => 'For example: A travel-size serum with orders over 2,000 taka.', 'group' => 'Home page ticket'],
+                'show_on_home' => ['type' => 'toggle', 'label' => 'Show as a ticket on the home page', 'default' => false, 'group' => 'Home page ticket'],
                 'code' => ['type' => 'code_upper', 'label' => 'Coupon code', 'rules' => 'required|max:40|alpha_dash', 'col' => 6, 'help' => 'Letters, numbers, dashes. Saved in capitals.'],
                 'type' => ['type' => 'select', 'label' => 'Discount type', 'options' => ['percent' => 'Percentage (%)', 'fixed' => 'Fixed amount'], 'default' => 'percent', 'col' => 6],
                 'value' => ['type' => 'money', 'label' => 'Discount value', 'rules' => 'required|numeric|min:0', 'col' => 4],
@@ -333,6 +339,7 @@ return [
             'order' => ['sort_order', 'asc'],
             'columns' => [
                 'title' => ['label' => 'Heading'],
+                'layout' => ['label' => 'Layout', 'type' => 'badge'],
                 'source' => ['label' => 'Shows', 'type' => 'badge'],
                 'brand_id' => ['label' => 'Brand', 'type' => 'relation', 'relation' => 'brand', 'attribute' => 'name'],
                 'category_id' => ['label' => 'Category', 'type' => 'relation', 'relation' => 'category', 'attribute' => 'name'],
@@ -343,7 +350,10 @@ return [
             'fields' => [
                 'title' => ['type' => 'text', 'label' => 'Heading', 'rules' => 'required|max:120', 'help' => 'For example: Best of COSRX, or Sunscreens for summer.'],
                 'subtitle' => ['type' => 'text', 'label' => 'Short line under the heading', 'rules' => 'nullable|max:200'],
-                'source' => ['type' => 'select', 'label' => 'Which products', 'options' => HomeSection::SOURCES, 'default' => 'brand', 'rules' => 'required|in:'.implode(',', array_keys(HomeSection::SOURCES))],
+                'layout' => ['type' => 'select', 'label' => 'Layout', 'options' => HomeSection::LAYOUTS, 'default' => 'products', 'rules' => 'required|in:'.implode(',', array_keys(HomeSection::LAYOUTS)), 'help' => 'Image card layouts take their pictures from Storefront > Home tiles.'],
+                'tab_by' => ['type' => 'select', 'label' => 'Tabs by', 'options' => HomeSection::TAB_BY, 'default' => 'category', 'show_when' => ['layout', ['tabs']]],
+                'tint' => ['type' => 'select', 'label' => 'Panel colour', 'options' => HomeSection::TINTS, 'default' => 'blush', 'show_when' => ['layout', ['circles', 'brands']]],
+                'source' => ['type' => 'select', 'label' => 'Which products', 'options' => HomeSection::SOURCES, 'default' => 'brand', 'rules' => 'required|in:'.implode(',', array_keys(HomeSection::SOURCES)), 'help' => 'Used by the product layouts.'],
                 'brand_id' => ['type' => 'belongs', 'label' => 'Brand', 'model' => Brand::class, 'display' => 'name', 'rules' => 'nullable|required_if:source,brand|exists:brands,id', 'show_when' => ['source', ['brand']]],
                 'category_id' => ['type' => 'belongs', 'label' => 'Category', 'model' => Category::class, 'display' => 'name', 'rules' => 'nullable|required_if:source,category|exists:categories,id', 'show_when' => ['source', ['category']]],
                 'concern_id' => ['type' => 'belongs', 'label' => 'Skin concern', 'model' => Concern::class, 'display' => 'name', 'rules' => 'nullable|required_if:source,concern|exists:concerns,id', 'show_when' => ['source', ['concern']]],
@@ -354,6 +364,32 @@ return [
                 'position' => ['type' => 'select', 'label' => 'Where on the home page', 'options' => HomeSection::POSITIONS, 'default' => 'after_best', 'group' => 'Status'],
                 'is_active' => $active + ['group' => 'Status'],
                 'sort_order' => $order + ['group' => 'Status', 'help' => 'When several sections share a place, lower numbers come first.'],
+            ],
+        ],
+
+        'home-tiles' => [
+            'model' => HomeTile::class,
+            'title' => 'Home tiles', 'singular' => 'Home tile', 'icon' => 'grid',
+            'search' => ['title', 'subtitle'],
+            'order' => ['sort_order', 'asc'],
+            'columns' => [
+                'image' => ['type' => 'image'],
+                'title' => ['label' => 'Title'],
+                'home_section_id' => ['label' => 'Section', 'type' => 'relation', 'relation' => 'section', 'attribute' => 'title'],
+                'badge' => ['label' => 'Badge'],
+                'sort_order' => ['label' => 'Order'],
+                'is_active' => ['label' => 'Active', 'type' => 'toggle'],
+            ],
+            'fields' => [
+                'home_section_id' => ['type' => 'belongs', 'label' => 'Home section', 'model' => HomeSection::class, 'display' => 'title', 'rules' => 'required|exists:home_sections,id', 'help' => 'Pick a section whose layout uses image cards.'],
+                'image' => ['type' => 'image', 'label' => 'Picture', 'help' => 'Square for Trending and round cards, 16:10 for wide cards. Brand cards can leave it empty: product photos are used.'],
+                'title' => ['type' => 'text', 'label' => 'Title', 'rules' => 'required|max:120'],
+                'subtitle' => ['type' => 'text', 'label' => 'Line under the title', 'rules' => 'nullable|max:160'],
+                'badge' => ['type' => 'text', 'label' => 'Offer badge', 'rules' => 'nullable|max:60', 'help' => 'For example: Up to 30% off. Brand cards fill this in from live prices when empty.'],
+                'url' => ['type' => 'text', 'label' => 'Link when tapped', 'rules' => 'nullable|max:255', 'help' => 'For example /collections/sunscreen'],
+                'brand_id' => ['type' => 'belongs', 'label' => 'Brand', 'model' => Brand::class, 'display' => 'name', 'rules' => 'nullable|exists:brands,id', 'help' => 'For brand offer cards.'],
+                'is_active' => $active + ['group' => 'Status'],
+                'sort_order' => $order + ['group' => 'Status'],
             ],
         ],
 
