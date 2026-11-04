@@ -121,6 +121,12 @@
               <span class="nav-link-title">Products</span>
             </a>
           </li>
+          <li class="nav-item {{ request()->routeIs('admin.products.import*') ? 'active' : '' }}">
+            <a class="nav-link" href="{{ route('admin.products.import') }}">
+              <span class="nav-link-icon">{!! icon('file-text') !!}</span>
+              <span class="nav-link-title">Import Products</span>
+            </a>
+          </li>
           @endif
 
           @if($adminUser->canSection('categories'))

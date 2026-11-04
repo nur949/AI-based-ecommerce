@@ -70,6 +70,10 @@ Route::prefix(config('app.admin_path'))->name('admin.')->group(function () {
         Route::get('product-customers', [Admin\ProductCustomerController::class, 'index'])->name('product-customers.index');
         Route::get('product-customers/export', [Admin\ProductCustomerController::class, 'export'])->name('product-customers.export');
         Route::get('reports', [Admin\ReportController::class, 'index'])->name('reports');
+        Route::get('products-import', [Admin\ProductImportController::class, 'index'])->name('products.import');
+        Route::post('products-import', [Admin\ProductImportController::class, 'store'])->name('products.import.store')->middleware('throttle:10,1');
+        Route::post('products-import/{import}/run', [Admin\ProductImportController::class, 'run'])->name('products.import.run')->middleware('throttle:240,1');
+        Route::get('products-import/template', [Admin\ProductImportController::class, 'template'])->name('products.import.template');
 
         // Settings, IP and device blocking
         // Marketing, SEO, content and team history

@@ -77,7 +77,7 @@ class AdminMiddleware
             'dashboard' => 'dashboard',
             'orders', 'courier' => 'orders',
             'incomplete' => 'incomplete',
-            'product-images', 'editor' => 'products',
+            'product-images', 'editor', 'products' => 'products',
             'landing' => 'landing',
             'customers', 'product-customers' => 'customers',
             'sms', 'tracking' => 'marketing',

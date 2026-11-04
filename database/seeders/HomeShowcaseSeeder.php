@@ -115,7 +115,9 @@ class HomeShowcaseSeeder extends Seeder
             if (! $src) {
                 continue;
             }
-            $w = imagesx($src); $h = imagesy($src); $side = min($w, $h);
+            $w = imagesx($src);
+            $h = imagesy($src);
+            $side = min($w, $h);
             imagefilledrectangle($im, $x - 8, $y - 8, $x + $size + 8, $y + $size + 8, imagecolorallocate($im, 255, 255, 255));
             imagecopyresampled($im, $src, $x, $y, (int) (($w - $side) / 2), (int) (($h - $side) / 2), $size, $size, $side, $side);
         }
