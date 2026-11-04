@@ -2170,3 +2170,30 @@ html.is-locked .bfly-sky, html.is-locked .petal-sky, html.chat-open .bfly-sky, h
   .cat-name { font-size: 16px; padding: 13px 8px 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .cat-tile:hover .cat-img img { transform: none; } }
+
+/* ---------- Round picture rows as routine steps ----------
+   Fine outer ring, numbered step badge, a dashed line joining the steps on wider screens. */
+.hsc-panel { position: relative; padding: 28px 14px 24px; background: var(--panel, #FCF1F5); border: 1px solid #F3DDE5; }
+.hsc-row { position: relative; counter-reset: step; gap: 22px 12px; }
+.hsc { position: relative; counter-increment: step; }
+.hsc-ring { position: relative; padding: 0; background: #fff; box-shadow: 0 0 0 5px #fff, 0 0 0 6px #EACAD6; transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+.hsc-ring img { border-radius: 50%; transition: transform .7s var(--ease); }
+.hsc:hover .hsc-ring { transform: translateY(-4px); box-shadow: 0 0 0 5px #fff, 0 0 0 6px var(--brand), 0 16px 28px -18px rgba(122, 35, 66, .6); }
+.hsc:hover .hsc-ring img { transform: scale(1.07); }
+.hsc::before { content: counter(step, decimal-leading-zero); position: absolute; z-index: 2; top: -4px; left: 4%; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #2A0E1B; color: #F7DCE5; font-family: var(--logo); font-size: 12px; font-weight: 600; box-shadow: 0 0 0 3px #FCF1F5; }
+.hsc-name { margin-top: 6px; font-size: 15.5px; letter-spacing: -.005em; }
+.hsc:hover .hsc-name { color: var(--brand); }
+@media (min-width: 768px) {
+  .hsc-panel { padding: 44px 32px 38px; }
+  .hsc-row { flex-wrap: nowrap; gap: 34px; }
+  /* Dashed thread through the middle of the circles: the steps read as one routine. */
+  .hsc-row::before { content: ""; position: absolute; left: 12%; right: 12%; top: 78px; border-top: 1px dashed #DDB0C0; z-index: 0; }
+  .hsc { z-index: 1; width: 156px; }
+  .hsc::before { width: 34px; height: 34px; font-size: 13px; }
+  .hsc-name { font-size: 17px; }
+}
+@media (min-width: 1200px) {
+  .hsc { width: 172px; }
+  .hsc-row::before { top: 86px; }
+}
+@media (prefers-reduced-motion: reduce) { .hsc-ring, .hsc-ring img { transition: none; } .hsc:hover .hsc-ring img { transform: none; } }
