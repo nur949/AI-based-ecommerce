@@ -141,7 +141,14 @@ class HomeSection extends Model
     {
         if ($this->tab_by === 'skin') {
             return collect(Product::SKIN_TYPES)->except('all')
-                ->map(fn ($label, $key) => [$label, $this->items(fn ($q) => $q->where(fn ($w) => $w->whereJsonContains('skin_types', $key)->orWhereJsonContains('skin_types', 'all')))])
+                // Products made for that skin type first; all-skin-type products only top up a short tab.
+                ->map(function ($label, $key) {
+                    $specific = $this->items(fn ($q) => $q->whereJsonContains('skin_types', $key));
+                    $limit = max(1, min(24, (int) $this->limit ?: 10));
+                    $items = $specific->count() >= 4 ? $specific : $specific->concat($this->items(fn ($q) => $q->whereJsonContains('skin_types', 'all')->whereNotIn('products.id', $specific->pluck('id'))))->take($limit);
+
+                    return [$label, $items->values()];
+                })
                 ->filter(fn ($t) => $t[1]->isNotEmpty())->values();
         }
 

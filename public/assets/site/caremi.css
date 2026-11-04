@@ -2197,3 +2197,7 @@ html.is-locked .bfly-sky, html.is-locked .petal-sky, html.chat-open .bfly-sky, h
   .hsc-row::before { top: 86px; }
 }
 @media (prefers-reduced-motion: reduce) { .hsc-ring, .hsc-ring img { transition: none; } .hsc:hover .hsc-ring img { transform: none; } }
+
+.hs-tab:focus { outline: none; }
+.hs-tab:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.hs-tab.is-active:hover { color: #fff; border-color: #2A0E1B; }
